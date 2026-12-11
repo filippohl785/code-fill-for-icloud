@@ -8,7 +8,7 @@
 //   • automaticky: když proces, který kartičku ukazuje, otevře okno
 //     (AXObserver — událost, žádný polling). Proces se aplikace naučí při
 //     prvním úspěšném použití zkratky.
-//   • ručně: ⌃⌥C (Carbon hotkey, nepotřebuje žádné oprávnění).
+//   • ručně: ⌃⌥⌘C (Carbon hotkey, nepotřebuje žádné oprávnění).
 //
 // Diagnostika z Terminálu (Terminál pak potřebuje Zpřístupnění):
 //   CodeFill --dump      texty všech oken na obrazovce podle procesů
@@ -232,7 +232,7 @@ func postKey(_ key: CGKeyCode) {
     let src = CGEventSource(stateID: .hidSystemState)
     for down in [true, false] {
         guard let e = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: down) else { continue }
-        e.flags = .maskNumericPad // explicitně: žádné ⌃/⌥, jen numerická klávesnice
+        e.flags = .maskNumericPad // explicitně: žádné ⌃/⌥/⌘, jen numerická klávesnice
         e.post(tap: .cghidEventTap)
     }
 }
@@ -287,7 +287,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: hotkey ⌃⌥C
+    // MARK: hotkey ⌃⌥⌘C
 
     private func registerHotKey() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
@@ -297,14 +297,14 @@ final class Controller: NSObject, NSApplicationDelegate {
             return noErr
         }, 1, &spec, nil, nil)
         let id = EventHotKeyID(signature: OSType(0x4346_4C4C), id: 1) // 'CFLL'
-        let status = RegisterEventHotKey(UInt32(kVK_ANSI_C), UInt32(controlKey | optionKey), id,
+        let status = RegisterEventHotKey(UInt32(kVK_ANSI_C), UInt32(controlKey | optionKey | cmdKey), id,
                                          GetApplicationEventTarget(), 0, &hotKeyRef)
-        log(status == noErr ? "zkratka ⌃⌥C zaregistrována" : "zkratku ⌃⌥C nelze zaregistrovat (\(status))")
+        log(status == noErr ? "zkratka ⌃⌥⌘C zaregistrována" : "zkratku ⌃⌥⌘C nelze zaregistrovat (\(status))")
     }
 
     fileprivate func hotKeyReleased() {
         guard !typing, flagsMonitor == nil else { return }
-        // Simulované číslice se nesmí potkat s drženým ⌃/⌥: počkáme na puštění
+        // Simulované číslice se nesmí potkat s drženým ⌃/⌥/⌘: počkáme na puštění
         // (jednorázový monitor, max. 2 s — žádné dotazování ve smyčce).
         if CGEventSource.flagsState(.combinedSessionState).intersection(modifierMask).isEmpty {
             runFromHotkey()
@@ -373,7 +373,7 @@ final class Controller: NSObject, NSApplicationDelegate {
 
     private func attachToKnownOwner(quiet: Bool = false) {
         guard let id = UserDefaults.standard.string(forKey: ownerDefaultsKey) else {
-            if !quiet { log("proces kartičky zatím neznám — poprvé použij ⌃⌥C") }
+            if !quiet { log("proces kartičky zatím neznám — poprvé použij ⌃⌥⌘C") }
             return
         }
         if let app = runningApp(withIdentity: id), !app.isTerminated, isAlive(app.processIdentifier) {

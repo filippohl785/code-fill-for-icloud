@@ -18,9 +18,9 @@ kód z kartičky přečte a napíše ho do popupu rozšíření.
 
 - **Automaticky:** CodeFill sleduje okna procesu, který kartičku ukazuje
   (`AXObserver`). Když se kartička objeví, přečte kód a napíše ho.
-- **Ručně:** zkratka ⌃⌥C. Slouží i jako záloha.
+- **Ručně:** zkratka ⌃⌥⌘C. Slouží i jako záloha.
 
-Proces kartičky se aplikace naučí při **prvním** použití ⌃⌥C a zapamatuje si
+Proces kartičky se aplikace naučí při **prvním** použití ⌃⌥⌘C a zapamatuje si
 ho. Od té doby funguje sama.
 
 ## Instalace
@@ -34,7 +34,7 @@ přihlašovacích položek a spustí. Potom:
 
 1. Nastavení systému → Soukromí a zabezpečení → **Zpřístupnění** → zapni
    **CodeFill**.
-2. Jednou vyzkoušej ⌃⌥C. Klikni ve Firefoxu do přihlašovacího pole, počkej
+2. Jednou vyzkoušej ⌃⌥⌘C. Klikni ve Firefoxu do přihlašovacího pole, počkej
    na popup a kartičku a zmáčkni zkratku.
 
 Po každém novém sestavení je potřeba oprávnění povolit znovu. Aplikace je
@@ -56,7 +56,7 @@ položku tlačítkem − a přidej ji znovu.
   do šesti políček.
 - Číslice se píšou klávesami numerické klávesnice, takže to funguje
   s jakýmkoliv rozložením klávesnice, i českým.
-- Psaní začne až po puštění ⌃ a ⌥.
+- Psaní začne až po puštění ⌃, ⌥ a ⌘.
 
 ## Ladění
 
