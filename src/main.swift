@@ -36,12 +36,13 @@ let firefoxBundles: Set<String> = ["org.mozilla.firefox",
                                    "org.mozilla.nightly"]
 
 /// Pauza mezi číslicemi — šestipolíčkový formulář přesouvá fokus v JS.
-let keyDelay = 0.04
-/// Po události od procesu kartičky zkusíme kód přečíst v těchto časech
-/// (kartička se může dokreslovat, popup může dostat fokus o chvilku později).
-let autoAttemptDelays: [Double] = [0.3, 1.0, 2.0, 3.5]
-/// Stejný kód automaticky nepíšeme znovu dřív než za tuto dobu.
-let sameCodeCooldown: TimeInterval = 120
+let keyDelay = 0.03
+/// Každá událost od procesu kartičky spustí pokus za 50 ms (víc událostí
+/// rychle po sobě se slije do jednoho). Navíc po první události běží záložní
+/// pokusy v těchto časech — kdyby se kartička dokreslovala nebo popup dostal
+/// fokus o chvilku později a žádná další událost nepřišla.
+let quickAttemptDelay = 0.05
+let autoAttemptDelays: [Double] = [0.15, 0.3, 0.5, 0.8, 1.2, 1.8, 2.6, 3.5, 5.0]
 /// Automaticky píšeme jen tehdy, když je nejpřednější okno Firefoxu malé
 /// (popup rozšíření), ne hlavní okno prohlížeče s webem.
 let popupMaxSize = CGSize(width: 800, height: 900)
@@ -203,8 +204,8 @@ func frontFirefox() -> NSRunningApplication? {
     return app
 }
 
-/// Je nejpřednější okno Firefoxu malé (popup rozšíření)?
-func firefoxPopupInFront(_ firefox: NSRunningApplication) -> Bool {
+/// Je nejpřednější okno Firefoxu malé (popup rozšíření)? Vrací i jeho rozměr.
+func firefoxPopupInFront(_ firefox: NSRunningApplication) -> (ok: Bool, size: String) {
     let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                           kCGNullWindowID) as? [[String: Any]] ?? []
     for w in info {  // seřazeno odpředu dozadu
@@ -214,11 +215,13 @@ func firefoxPopupInFront(_ firefox: NSRunningApplication) -> Bool {
               let rect = CGRect(dictionaryRepresentation: b) else { continue }
         if rect.width < 60 || rect.height < 60 { continue } // tooltipy apod.
         let ok = rect.width <= popupMaxSize.width && rect.height <= popupMaxSize.height
-        log("auto: přední okno Firefoxu \(Int(rect.width))×\(Int(rect.height)) → \(ok ? "popup" : "není popup, nepíšu")")
-        return ok
+        return (ok, "\(Int(rect.width))×\(Int(rect.height))")
     }
-    return false
+    return (false, "žádné")
 }
+
+/// Běží proces? (kill s signálem 0 nic neposílá, jen ověří existenci.)
+func isAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 || errno == EPERM }
 
 /// Klávesy numerické klávesnice — nezávisí na rozložení (česká klávesnice
 /// má na horní řadě ěščř…).
@@ -249,7 +252,9 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var autoWork: [DispatchWorkItem] = []
     private var typing = false
     private var lastCode: String?
-    private var lastCodeAt = Date.distantPast
+    private var burstStart: Date?
+    private var quickAttempt: DispatchWorkItem?
+    private var lastSkipReason = ""
     private var runningAppsObservation: NSKeyValueObservation?
     private var exitSource: DispatchSourceProcess?
     private var attachRetry: DispatchWorkItem?
@@ -371,7 +376,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             if !quiet { log("proces kartičky zatím neznám — poprvé použij ⌃⌥C") }
             return
         }
-        if let app = runningApp(withIdentity: id) {
+        if let app = runningApp(withIdentity: id), !app.isTerminated, isAlive(app.processIdentifier) {
             if app.processIdentifier != observedPid { attach(to: app.processIdentifier) }
         } else if !quiet {
             log("proces kartičky [\(id)] neběží — počkám, až se spustí")
@@ -382,7 +387,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     /// kartičky, nebo se odpojit od skončeného.
     fileprivate func runningAppsChanged() {
         guard AXIsProcessTrusted() else { return }
-        if observedPid != 0, NSRunningApplication(processIdentifier: observedPid) == nil {
+        if observedPid != 0, !isAlive(observedPid) {
             log("proces kartičky skončil (pid \(observedPid))")
             detach()
         }
@@ -393,6 +398,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               let b = app.bundleIdentifier, firefoxBundles.contains(b) else { return }
         runningAppsChanged()
+        // Popup mohl dostat fokus až teď — zkusit kód hned.
+        if observedPid != 0 { scheduleAutoAttempts() }
     }
 
     private func attach(to pid: pid_t, attempt: Int = 0) {
@@ -407,11 +414,16 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
         let appEl = AXUIElementCreateApplication(pid)
         var registered = 0
-        for n in [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
-                  kAXMainWindowChangedNotification, kAXApplicationShownNotification] {
+        // Na elementu aplikace chytáme události všech jejích prvků: nové okno,
+        // nový prvek i změnu hodnoty (text s kódem se doplní).
+        let notifications = [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
+                             kAXMainWindowChangedNotification, kAXApplicationShownNotification,
+                             kAXCreatedNotification, kAXValueChangedNotification]
+        for n in notifications {
             if AXObserverAddNotification(obs, appEl, n as CFString, nil) == .success { registered += 1 }
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
+        if observedPid != pid { lastCode = nil } // nový proces = nová kartička
         observer = obs
         observedPid = pid
 
@@ -420,7 +432,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         if registered == 0 && attempt < 5 {
             let retry = DispatchWorkItem { [weak self] in
                 guard let self, self.observedPid == pid,
-                      NSRunningApplication(processIdentifier: pid) != nil else { return }
+                      isAlive(pid) else { return }
                 self.attach(to: pid, attempt: attempt + 1)
             }
             attachRetry = retry
@@ -437,7 +449,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         src.resume()
         exitSource = src
 
-        log("sleduji okna procesu kartičky (pid \(pid), události \(registered)/4\(attempt > 0 ? ", pokus \(attempt + 1)" : ""))")
+        log("sleduji okna procesu kartičky (pid \(pid), události \(registered)/\(notifications.count)\(attempt > 0 ? ", pokus \(attempt + 1)" : ""))")
         // Okno mohlo vzniknout dřív, než jsme se připojili.
         scheduleAutoAttempts()
     }
@@ -450,6 +462,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         observedPid = 0
         exitSource?.cancel(); exitSource = nil
         attachRetry?.cancel(); attachRetry = nil
+        endBurst()
     }
 
     fileprivate func cardOwnerEvent(_ notification: String) {
@@ -457,22 +470,56 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     private func scheduleAutoAttempts() {
-        autoWork.forEach { $0.cancel() }
-        autoWork = autoAttemptDelays.map { delay in
-            let item = DispatchWorkItem { [weak self] in self?.autoAttempt() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-            return item
+        if burstStart == nil {
+            burstStart = Date()
+            lastSkipReason = ""
+            autoWork = autoAttemptDelays.map { delay in
+                let item = DispatchWorkItem { [weak self] in self?.autoAttempt() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+                return item
+            }
+            let end = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                // Důvod logujeme, jen když kartička s kódem opravdu je na obrazovce.
+                if !self.lastSkipReason.isEmpty, self.observedPid != 0,
+                   let card = findCard(in: [self.observedPid]), card.code != self.lastCode {
+                    log("auto: kartička je, ale nenapsáno — \(self.lastSkipReason)")
+                }
+                self.endBurst()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (autoAttemptDelays.last ?? 0) + 0.1, execute: end)
+            autoWork.append(end)
+        }
+        // Rychlý pokus po každé události; víc událostí naráz se slije do jednoho.
+        if quickAttempt == nil {
+            let q = DispatchWorkItem { [weak self] in
+                self?.quickAttempt = nil
+                self?.autoAttempt()
+            }
+            quickAttempt = q
+            DispatchQueue.main.asyncAfter(deadline: .now() + quickAttemptDelay, execute: q)
         }
     }
 
-    private func autoAttempt() {
-        guard !typing, observedPid != 0, AXIsProcessTrusted() else { return }
-        guard let card = findCard(in: [observedPid]) else { return }
-        guard let firefox = frontFirefox(), firefoxPopupInFront(firefox) else { return }
+    private func endBurst() {
         autoWork.forEach { $0.cancel() }
-        if card.code == lastCode, Date().timeIntervalSince(lastCodeAt) < sameCodeCooldown {
-            return // tenhle kód už jsme psali
-        }
+        autoWork = []
+        quickAttempt?.cancel()
+        quickAttempt = nil
+        burstStart = nil
+    }
+
+    private func autoAttempt() {
+        guard burstStart != nil, !typing, observedPid != 0, AXIsProcessTrusted() else { return }
+        // Levné kontroly (bez Accessibility) první, procházení kartičky až pak.
+        guard let firefox = frontFirefox() else { lastSkipReason = "vepředu není Firefox"; return }
+        let popup = firefoxPopupInFront(firefox)
+        guard popup.ok else { lastSkipReason = "přední okno Firefoxu \(popup.size) není popup"; return }
+        guard let card = findCard(in: [observedPid]) else { lastSkipReason = ""; return }
+        let elapsed = Date().timeIntervalSince(burstStart ?? Date())
+        endBurst()
+        if card.code == lastCode { return } // tenhle kód už jsme psali
+        log(String(format: "auto: kartička nalezena %.2f s po události (popup %@)", elapsed, popup.size))
         type(card.code, source: "auto")
     }
 
@@ -494,7 +541,6 @@ final class Controller: NSObject, NSApplicationDelegate {
             if i == digits.count {
                 typing = false
                 lastCode = code
-                lastCodeAt = Date()
                 log("\(source): kód napsán")
                 return
             }
