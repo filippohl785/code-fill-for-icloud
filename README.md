@@ -1,88 +1,102 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="CodeFill icon"></p>
+
 # CodeFill
 
-Malá aplikace pro macOS, která za tebe vyplní ověřovací kód rozšíření
-**iCloud Passwords** (Hesla na iCloudu) ve Firefoxu.
+**Stop typing the iCloud Passwords code in Firefox.**
 
-Když se ve Firefoxu poprvé v session přihlašuješ, rozšíření chce 6místný kód.
-Ten ukazuje nativní kartička „Enable Password AutoFill for Firefox“. CodeFill
-kód z kartičky přečte a napíše ho do popupu rozšíření.
+The first time you use the iCloud Passwords
+extension in a Firefox session, it asks for a 6-digit verification code, which macOS shows on a
+separate “Enable Password AutoFill for Firefox” card. CodeFill reads that code and types it into
+the extension popup for you, automatically.
 
-- **Bez screenshotů a OCR.** Text se čte přes Accessibility API, stejným
-  rozhraním, jakým čte VoiceOver.
-- **Jediné oprávnění:** Zpřístupnění, a to pro aplikaci, která neumí nic
-  jiného.
-- **Bez pollingu.** Reaguje jen na systémové události. V klidu nic nedělá.
-- **Všechno běží lokálně.** Žádná síť.
+*Česky: [README.cs.md](README.cs.md)*
 
-## Jak se spouští
+- **Automatic.** The card appears, the code is filled in. Manual fallback: **⌃⌥⌘C**.
+- **Private.** Everything stays on your Mac: no network access, no screenshots, no OCR. It reads
+  nothing but the card, and the log never contains codes.
+- **Light.** It doesn't poll; it only reacts to system events. When idle it uses 0 % CPU and
+  about 9 MB of RAM.
+- **One permission.** It only needs Accessibility, so it can read the card and type the digits.
+- English and Czech UI. macOS 13 or later, Apple Silicon and Intel.
 
-- **Automaticky:** CodeFill sleduje okna procesu, který kartičku ukazuje
-  (`AXObserver`). Když se kartička objeví, přečte kód a napíše ho.
-- **Ručně:** zkratka ⌃⌥⌘C. Slouží i jako záloha.
+## Install
 
-Proces kartičky se aplikace naučí při **prvním** použití ⌃⌥⌘C a zapamatuje si
-ho. Od té doby funguje sama.
+1. Download the latest **CodeFill-….zip** from
+   [Releases](https://github.com/filippohl785/firefox_password_filler/releases/latest) and open it.
+2. Move **CodeFill.app** to your **Applications** folder.
+3. Open CodeFill. macOS will say it can't verify the developer, because CodeFill is a free app
+   without a paid Apple certificate. Click **Done**.
+4. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to
+   CodeFill, then confirm.
+5. In the CodeFill window, click **Open Accessibility Settings** and turn on **CodeFill**.
 
-## Instalace
+CodeFill now lives in the menu bar (key icon) and starts at login. You can turn that off in its
+menu.
 
-```
-./build.sh --install
-```
+> **Updating:** quit CodeFill from the menu, replace the app, and open it again. macOS treats every
+> build as a new app, so you need to grant Accessibility again: remove CodeFill with **−** and add
+> it with **+**.
 
-Příkaz aplikaci sestaví, zkopíruje do `~/Applications/CodeFill.app`, přidá do
-přihlašovacích položek a spustí. Potom:
+## Use
 
-1. Nastavení systému → Soukromí a zabezpečení → **Zpřístupnění** → zapni
-   **CodeFill**.
-2. Jednou vyzkoušej ⌃⌥⌘C. Klikni ve Firefoxu do přihlašovacího pole, počkej
-   na popup a kartičku a zmáčkni zkratku.
+Click into a login field in Firefox. When the extension popup and the macOS card with the code
+appear, CodeFill types the code into the popup within a fraction of a second. If it ever doesn't,
+press **⌃⌥⌘C**.
 
-Po každém novém sestavení je potřeba oprávnění povolit znovu. Aplikace je
-podepsaná jen lokálně (ad-hoc) a macOS váže oprávnění na podpis. Kdyby
-přepínač u CodeFill v Zpřístupnění byl zapnutý, ale nefungoval, odeber
-položku tlačítkem − a přidej ji znovu.
+The menu bar icon shows the status and the last result, and lets you pause auto-fill, toggle
+start at login, and open the log.
 
-## Pojistky
+## How it works
 
-- Píše jen tehdy, když je vepředu Firefox. Před každou číslicí to kontroluje
-  znovu.
-- Automaticky píše jen tehdy, když je nejpřednější okno Firefoxu malé
-  (popup), ne hlavní okno s webem. Stejný kód nepíše dvakrát do 2 minut.
-- Kartička se pozná podle textu: zmiňuje Firefox a slovo jako AutoFill,
-  password, hesla nebo kód. Zároveň má nejvýš 60 textů, takže chat, e-mail
-  ani web se stejnými slovy kartičku nenahradí.
-- Procesy Firefoxu se neprohledávají a jeho zpřístupnění se tím nezapíná.
-- Kód se najde jako `123456`, `123 456` i `1 2 3 4 5 6`, i když je rozložený
-  do šesti políček.
-- Číslice se píšou klávesami numerické klávesnice, takže to funguje
-  s jakýmkoliv rozložením klávesnice, i českým.
-- Psaní začne až po puštění ⌃, ⌥ a ⌘.
+1. The card is shown by Apple's `PasswordManagerBrowserExtensionHelper`, which Firefox starts as
+   the extension's native messaging host. CodeFill watches for that process (KVO on the running
+   apps list) and subscribes to its window events (`AXObserver`).
+2. When the card appears, CodeFill checks that Firefox is in front and that its front window is
+   the small extension popup, not a web page.
+3. It reads the card's texts through the Accessibility API, the same interface VoiceOver uses, and
+   finds the 6-digit code.
+4. It types the digits as numeric keypad keys, so it works with any keyboard layout. Before each
+   digit it checks again that Firefox is still in front.
 
-## Ladění
+Safety rails:
 
-Log (bez kódů): `~/Library/Logs/CodeFill.log`
+- It never reads Firefox's own windows.
+- A window only counts as the card if it is small (no more than 60 texts) and mentions Firefox.
+- It never auto-types the same code twice.
+- It never types unless Firefox is in front.
 
-```
-B=~/Applications/CodeFill.app/Contents/MacOS/CodeFill
-$B --find      # najde kartičku: kód + proces (Terminál potřebuje Zpřístupnění)
-$B --dump      # texty všech oken na obrazovce podle procesů
-printf 'Enable Password AutoFill for Firefox\n482 917\n' | $B --match
-```
+## Build from source
 
-## Odinstalace
+You need the Xcode Command Line Tools (`xcode-select --install`). No paid account is needed.
 
 ```
-~/Applications/CodeFill.app/Contents/MacOS/CodeFill --unregister-login
-pkill -x CodeFill
-rm -rf ~/Applications/CodeFill.app
+git clone https://github.com/filippohl785/firefox_password_filler.git
+cd firefox_password_filler
+./build.sh --install        # builds, copies to ~/Applications and launches
 ```
 
-Pak odeber CodeFill ze Zpřístupnění.
+An app you build yourself isn't quarantined, so the “Open Anyway” step is not needed.
 
-## Struktura
+## Troubleshooting
 
-```
-src/main.swift   celá aplikace
-Info.plist       bundle bez ikony v Docku (LSUIElement)
-build.sh         sestavení, ad-hoc podpis, instalace
-```
+- **The log** is in the menu under **Show Log**, or at `~/Library/Logs/CodeFill.log`. Lines like
+  `auto: card visible but not filled — …` say why a code was skipped.
+- **Accessibility is on but CodeFill says it's missing:** the entry belongs to an older build.
+  Remove it with **−** and add CodeFill again.
+- **Diagnostics** (Terminal needs the Accessibility permission for these):
+
+  ```
+  B=~/Applications/CodeFill.app/Contents/MacOS/CodeFill
+  $B --find    # finds the card: code + owning process
+  $B --dump    # texts of every on-screen window, per process
+  ```
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful
+contribution is a report from a macOS language or setup where the card isn't recognized.
+
+## License
+
+[MIT](LICENSE). CodeFill is an independent project, not affiliated with or endorsed by Apple or
+Mozilla. iCloud and Firefox are trademarks of their respective owners.

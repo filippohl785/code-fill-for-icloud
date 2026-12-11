@@ -1,0 +1,31 @@
+# Builds CodeFill.app and publishes it as a GitHub Release when a version
+# tag (v1.0.0, v1.1.0, …) is pushed:
+#   git tag v1.0.0 && git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+
+      - name: Package
+        run: ditto -c -k --keepParent build/CodeFill.app "CodeFill-${GITHUB_REF_NAME}.zip"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "CodeFill-${GITHUB_REF_NAME}.zip" \
+            --title "CodeFill ${GITHUB_REF_NAME}" \
+            --notes-file .github/release-notes.md
