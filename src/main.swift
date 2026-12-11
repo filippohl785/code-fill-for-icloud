@@ -250,17 +250,25 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var typing = false
     private var lastCode: String?
     private var lastCodeAt = Date.distantPast
+    private var runningAppsObservation: NSKeyValueObservation?
+    private var exitSource: DispatchSourceProcess?
+    private var attachRetry: DispatchWorkItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         trimLogIfLarge()
         log("start")
         registerHotKey()
 
-        let ws = NSWorkspace.shared.notificationCenter
-        ws.addObserver(self, selector: #selector(appLaunched(_:)),
-                       name: NSWorkspace.didLaunchApplicationNotification, object: nil)
-        ws.addObserver(self, selector: #selector(appTerminated(_:)),
-                       name: NSWorkspace.didTerminateApplicationNotification, object: nil)
+        // Proces kartičky spouští Firefox sám (native messaging host), takže
+        // didLaunchApplicationNotification pro něj nepřijde. Seznam běžících
+        // aplikací ho ale obsahuje a jeho změny jdou sledovat přes KVO.
+        runningAppsObservation = NSWorkspace.shared.observe(\.runningApplications) { _, _ in
+            DispatchQueue.main.async { Controller.shared.runningAppsChanged() }
+        }
+        // Pojistka: při přepnutí do Firefoxu zkontrolujeme, že jsme připojení.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(appActivated(_:)),
+            name: NSWorkspace.didActivateApplicationNotification, object: nil)
         // Systém pošle tuto notifikaci, když se změní seznam v Zpřístupnění.
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(accessibilityChanged),
@@ -358,19 +366,36 @@ final class Controller: NSObject, NSApplicationDelegate {
         if observedPid != pid { attach(to: pid) }
     }
 
-    private func attachToKnownOwner() {
+    private func attachToKnownOwner(quiet: Bool = false) {
         guard let id = UserDefaults.standard.string(forKey: ownerDefaultsKey) else {
-            log("proces kartičky zatím neznám — poprvé použij ⌃⌥C")
+            if !quiet { log("proces kartičky zatím neznám — poprvé použij ⌃⌥C") }
             return
         }
         if let app = runningApp(withIdentity: id) {
-            attach(to: app.processIdentifier)
-        } else {
+            if app.processIdentifier != observedPid { attach(to: app.processIdentifier) }
+        } else if !quiet {
             log("proces kartičky [\(id)] neběží — počkám, až se spustí")
         }
     }
 
-    private func attach(to pid: pid_t) {
+    /// Změnil se seznam běžících aplikací: připojit se k novému procesu
+    /// kartičky, nebo se odpojit od skončeného.
+    fileprivate func runningAppsChanged() {
+        guard AXIsProcessTrusted() else { return }
+        if observedPid != 0, NSRunningApplication(processIdentifier: observedPid) == nil {
+            log("proces kartičky skončil (pid \(observedPid))")
+            detach()
+        }
+        attachToKnownOwner(quiet: true)
+    }
+
+    @objc private func appActivated(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              let b = app.bundleIdentifier, firefoxBundles.contains(b) else { return }
+        runningAppsChanged()
+    }
+
+    private func attach(to pid: pid_t, attempt: Int = 0) {
         detach()
         var obs: AXObserver?
         let err = AXObserverCreate(pid, { _, _, notification, _ in
@@ -381,14 +406,38 @@ final class Controller: NSObject, NSApplicationDelegate {
             return
         }
         let appEl = AXUIElementCreateApplication(pid)
+        var registered = 0
         for n in [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
                   kAXMainWindowChangedNotification, kAXApplicationShownNotification] {
-            AXObserverAddNotification(obs, appEl, n as CFString, nil)
+            if AXObserverAddNotification(obs, appEl, n as CFString, nil) == .success { registered += 1 }
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
         observer = obs
         observedPid = pid
-        log("sleduji okna procesu kartičky (pid \(pid))")
+
+        // Čerstvě spuštěný proces ještě nemusí odpovídat — zkusíme to znovu
+        // (několikrát s rostoucí pauzou, pak to vzdáme; zkratka funguje dál).
+        if registered == 0 && attempt < 5 {
+            let retry = DispatchWorkItem { [weak self] in
+                guard let self, self.observedPid == pid,
+                      NSRunningApplication(processIdentifier: pid) != nil else { return }
+                self.attach(to: pid, attempt: attempt + 1)
+            }
+            attachRetry = retry
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 * pow(2, Double(attempt)), execute: retry)
+        }
+
+        // Konec procesu hlídá jádro (kqueue) — spolehlivé i bez notifikací.
+        let src = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+        src.setEventHandler { [weak self] in
+            guard let self, self.observedPid == pid else { return }
+            log("proces kartičky skončil (pid \(pid))")
+            self.detach()
+        }
+        src.resume()
+        exitSource = src
+
+        log("sleduji okna procesu kartičky (pid \(pid), události \(registered)/4\(attempt > 0 ? ", pokus \(attempt + 1)" : ""))")
         // Okno mohlo vzniknout dřív, než jsme se připojili.
         scheduleAutoAttempts()
     }
@@ -399,6 +448,8 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
         observer = nil
         observedPid = 0
+        exitSource?.cancel(); exitSource = nil
+        attachRetry?.cancel(); attachRetry = nil
     }
 
     fileprivate func cardOwnerEvent(_ notification: String) {
@@ -423,20 +474,6 @@ final class Controller: NSObject, NSApplicationDelegate {
             return // tenhle kód už jsme psali
         }
         type(card.code, source: "auto")
-    }
-
-    @objc private func appLaunched(_ note: Notification) {
-        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              let id = UserDefaults.standard.string(forKey: ownerDefaultsKey),
-              identity(of: app) == id, AXIsProcessTrusted() else { return }
-        attach(to: app.processIdentifier)
-    }
-
-    @objc private func appTerminated(_ note: Notification) {
-        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              app.processIdentifier == observedPid else { return }
-        log("proces kartičky skončil")
-        detach()
     }
 
     @objc private func accessibilityChanged() {
