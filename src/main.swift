@@ -1,0 +1,518 @@
+// CodeFill — vyplní ověřovací kód rozšíření iCloud Passwords ve Firefoxu.
+//
+// Kód čte z nativní kartičky "Enable Password AutoFill for Firefox" přes
+// Accessibility API (žádný screenshot, žádné OCR) a píše ho simulovanými
+// klávesami do popupu rozšíření. Potřebuje jediné oprávnění: Zpřístupnění.
+//
+// Spouštění:
+//   • automaticky: když proces, který kartičku ukazuje, otevře okno
+//     (AXObserver — událost, žádný polling). Proces se aplikace naučí při
+//     prvním úspěšném použití zkratky.
+//   • ručně: ⌃⌥C (Carbon hotkey, nepotřebuje žádné oprávnění).
+//
+// Diagnostika z Terminálu (Terminál pak potřebuje Zpřístupnění):
+//   CodeFill --dump      texty všech oken na obrazovce podle procesů
+//   CodeFill --find      najde kartičku a vypíše kód + proces
+//   CodeFill --match     texty jednoho okna ze stdin → kód (test logiky)
+//   CodeFill --register-login / --unregister-login   přihlašovací položka
+
+import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
+import ServiceManagement
+
+// MARK: - Konfigurace
+
+/// Kartička musí zmiňovat Firefox a zároveň některé z těchto slov.
+let anchorWords = ["autofill", "password", "heslo", "hesla", "hesel", "vyplň",
+                   "verification", "ověř", "kód", "code"]
+/// Kartička je malý dialog; okno s víc texty (chat, e‑mail, web) to není.
+let maxCardTexts = 60
+let maxNodesPerWindow = 3000
+let maxDepth = 25
+
+let firefoxBundles: Set<String> = ["org.mozilla.firefox",
+                                   "org.mozilla.firefoxdeveloperedition",
+                                   "org.mozilla.nightly"]
+
+/// Pauza mezi číslicemi — šestipolíčkový formulář přesouvá fokus v JS.
+let keyDelay = 0.04
+/// Po události od procesu kartičky zkusíme kód přečíst v těchto časech
+/// (kartička se může dokreslovat, popup může dostat fokus o chvilku později).
+let autoAttemptDelays: [Double] = [0.3, 1.0, 2.0, 3.5]
+/// Stejný kód automaticky nepíšeme znovu dřív než za tuto dobu.
+let sameCodeCooldown: TimeInterval = 120
+/// Automaticky píšeme jen tehdy, když je nejpřednější okno Firefoxu malé
+/// (popup rozšíření), ne hlavní okno prohlížeče s webem.
+let popupMaxSize = CGSize(width: 800, height: 900)
+
+let ownerDefaultsKey = "cardOwner"
+
+// MARK: - Log (bez kódů)
+
+let logURL = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Logs/CodeFill.log")
+let interactive = isatty(STDERR_FILENO) != 0
+
+func log(_ message: String) {
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
+    if interactive { FileHandle.standardError.write(line.data(using: .utf8)!) }
+    if let h = try? FileHandle(forWritingTo: logURL) {
+        h.seekToEndOfFile()
+        h.write(line.data(using: .utf8)!)
+        try? h.close()
+    } else {
+        try? line.write(to: logURL, atomically: true, encoding: .utf8)
+    }
+}
+
+func trimLogIfLarge() {
+    let size = (try? FileManager.default.attributesOfItem(atPath: logURL.path)[.size] as? Int) ?? 0
+    if size > 512_000 { try? FileManager.default.removeItem(at: logURL) }
+}
+
+// MARK: - Čtení kartičky přes Accessibility
+
+func attr(_ el: AXUIElement, _ name: String) -> CFTypeRef? {
+    var value: CFTypeRef?
+    return AXUIElementCopyAttributeValue(el, name as CFString, &value) == .success ? value : nil
+}
+
+/// Texty elementu: hodnota, titulek, popisek.
+func texts(of el: AXUIElement) -> [String] {
+    var out: [String] = []
+    for name in [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute] {
+        if let s = attr(el, name as String) as? String {
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !t.isEmpty { out.append(t) }
+        }
+    }
+    return out
+}
+
+/// Projde strom okna do hloubky a posbírá texty v pořadí stromu.
+func collect(_ root: AXUIElement) -> [String] {
+    var out: [String] = []
+    var budget = maxNodesPerWindow
+    func walk(_ el: AXUIElement, _ depth: Int) {
+        guard budget > 0, depth <= maxDepth else { return }
+        budget -= 1
+        if let role = attr(el, kAXRoleAttribute as String) as? String, role == kAXMenuBarRole as String {
+            return
+        }
+        out.append(contentsOf: texts(of: el))
+        if let children = attr(el, kAXChildrenAttribute as String) as? [AXUIElement] {
+            for c in children { walk(c, depth + 1) }
+        }
+    }
+    walk(root, 0)
+    return out
+}
+
+/// Najde kód: "123456", "123 456", "1 2 3 4 5 6" v jednom textu, nebo šest
+/// po sobě jdoucích textů po jedné číslici. Část delšího čísla nebere.
+func findCode(in strings: [String]) -> String? {
+    let six = try! NSRegularExpression(pattern: "(?<![0-9])[0-9]{6}(?![0-9])")
+    for s in strings {
+        let joined = s.replacingOccurrences(of: "(?<=[0-9])[\\s\\u00a0\\u2009\\u202f]+(?=[0-9])",
+                                            with: "", options: .regularExpression)
+        let matches = six.matches(in: joined, range: NSRange(joined.startIndex..., in: joined))
+        if matches.count == 1, let r = Range(matches[0].range, in: joined) {
+            return String(joined[r])
+        }
+    }
+    var run = ""
+    for s in strings {
+        if s.count == 1, let c = s.first, c.isASCII, c.isNumber {
+            run += s
+            if run.count == 6 { return run }
+        } else {
+            run = ""
+        }
+    }
+    return nil
+}
+
+func looksLikeCard(_ strings: [String]) -> Bool {
+    guard strings.count <= maxCardTexts else { return false }
+    let all = strings.joined(separator: " ").lowercased()
+    guard all.contains("firefox") else { return false }
+    return anchorWords.contains { all.contains($0) }
+}
+
+struct Card {
+    let code: String
+    let pid: pid_t
+}
+
+/// Procesy s oknem na obrazovce; systémové agenty (bez Docku) první.
+/// Vlastníka okna lze zjistit bez oprávnění k nahrávání obrazovky.
+func onScreenPids() -> [pid_t] {
+    let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                          kCGNullWindowID) as? [[String: Any]] ?? []
+    var pids: [pid_t] = []
+    for w in info {
+        if let pid = w[kCGWindowOwnerPID as String] as? pid_t, !pids.contains(pid) { pids.append(pid) }
+    }
+    func regular(_ p: pid_t) -> Bool { NSRunningApplication(processIdentifier: p)?.activationPolicy == .regular }
+    return pids.sorted { !regular($0) && regular($1) }
+}
+
+func findCard(in pids: [pid_t], dump: Bool = false) -> Card? {
+    for pid in pids {
+        let app = NSRunningApplication(processIdentifier: pid)
+        let bundle = app?.bundleIdentifier ?? ""
+        if firefoxBundles.contains(bundle) { continue } // popup je ve Firefoxu, kód ne
+        if pid == getpid() { continue }
+
+        let el = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(el, 0.3) // zaseklá aplikace nás nezdrží
+        let windows = (attr(el, kAXChildrenAttribute as String) as? [AXUIElement]) ?? []
+        if dump { print("=== pid \(pid)  \(app?.localizedName ?? "?")  [\(bundle)]  \(windows.count) oken") }
+
+        for win in windows {
+            let strings = collect(win)
+            if dump {
+                if strings.isEmpty { continue }
+                print("  --- okno: \(strings.count) textů")
+                for s in strings.prefix(80) { print("     " + s.replacingOccurrences(of: "\n", with: " ⏎ ")) }
+                continue
+            }
+            if looksLikeCard(strings), let code = findCode(in: strings) {
+                return Card(code: code, pid: pid)
+            }
+        }
+    }
+    return nil
+}
+
+/// Identita procesu pro zapamatování: bundle ID, jinak cesta ke spustitelnému souboru.
+func identity(of app: NSRunningApplication) -> String? {
+    app.bundleIdentifier ?? app.executableURL?.path
+}
+
+func runningApp(withIdentity id: String) -> NSRunningApplication? {
+    NSWorkspace.shared.runningApplications.first { identity(of: $0) == id }
+}
+
+// MARK: - Firefox a psaní kláves
+
+func frontFirefox() -> NSRunningApplication? {
+    guard let app = NSWorkspace.shared.frontmostApplication,
+          let b = app.bundleIdentifier, firefoxBundles.contains(b) else { return nil }
+    return app
+}
+
+/// Je nejpřednější okno Firefoxu malé (popup rozšíření)?
+func firefoxPopupInFront(_ firefox: NSRunningApplication) -> Bool {
+    let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                          kCGNullWindowID) as? [[String: Any]] ?? []
+    for w in info {  // seřazeno odpředu dozadu
+        guard (w[kCGWindowOwnerPID as String] as? pid_t) == firefox.processIdentifier,
+              (w[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+              let b = w[kCGWindowBounds as String] as? NSDictionary,
+              let rect = CGRect(dictionaryRepresentation: b) else { continue }
+        if rect.width < 60 || rect.height < 60 { continue } // tooltipy apod.
+        let ok = rect.width <= popupMaxSize.width && rect.height <= popupMaxSize.height
+        log("auto: přední okno Firefoxu \(Int(rect.width))×\(Int(rect.height)) → \(ok ? "popup" : "není popup, nepíšu")")
+        return ok
+    }
+    return false
+}
+
+/// Klávesy numerické klávesnice — nezávisí na rozložení (česká klávesnice
+/// má na horní řadě ěščř…).
+let keypad: [Character: CGKeyCode] = ["0": 82, "1": 83, "2": 84, "3": 85, "4": 86,
+                                      "5": 87, "6": 88, "7": 89, "8": 91, "9": 92]
+
+func postKey(_ key: CGKeyCode) {
+    let src = CGEventSource(stateID: .hidSystemState)
+    for down in [true, false] {
+        guard let e = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: down) else { continue }
+        e.flags = .maskNumericPad // explicitně: žádné ⌃/⌥, jen numerická klávesnice
+        e.post(tap: .cghidEventTap)
+    }
+}
+
+let modifierMask: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift, .maskSecondaryFn]
+
+// MARK: - Aplikace
+
+final class Controller: NSObject, NSApplicationDelegate {
+    static let shared = Controller()
+
+    private var hotKeyRef: EventHotKeyRef?
+    private var observer: AXObserver?
+    private var observedPid: pid_t = 0
+    private var flagsMonitor: Any?
+    private var flagsTimeout: DispatchWorkItem?
+    private var autoWork: [DispatchWorkItem] = []
+    private var typing = false
+    private var lastCode: String?
+    private var lastCodeAt = Date.distantPast
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        trimLogIfLarge()
+        log("start")
+        registerHotKey()
+
+        let ws = NSWorkspace.shared.notificationCenter
+        ws.addObserver(self, selector: #selector(appLaunched(_:)),
+                       name: NSWorkspace.didLaunchApplicationNotification, object: nil)
+        ws.addObserver(self, selector: #selector(appTerminated(_:)),
+                       name: NSWorkspace.didTerminateApplicationNotification, object: nil)
+        // Systém pošle tuto notifikaci, když se změní seznam v Zpřístupnění.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(accessibilityChanged),
+            name: NSNotification.Name("com.apple.accessibility.api"), object: nil)
+
+        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        if AXIsProcessTrustedWithOptions(opts) {
+            attachToKnownOwner()
+        } else {
+            log("čekám na oprávnění Zpřístupnění")
+        }
+    }
+
+    // MARK: hotkey ⌃⌥C
+
+    private func registerHotKey() {
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
+                                 eventKind: UInt32(kEventHotKeyReleased))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            Controller.shared.hotKeyReleased()
+            return noErr
+        }, 1, &spec, nil, nil)
+        let id = EventHotKeyID(signature: OSType(0x4346_4C4C), id: 1) // 'CFLL'
+        let status = RegisterEventHotKey(UInt32(kVK_ANSI_C), UInt32(controlKey | optionKey), id,
+                                         GetApplicationEventTarget(), 0, &hotKeyRef)
+        log(status == noErr ? "zkratka ⌃⌥C zaregistrována" : "zkratku ⌃⌥C nelze zaregistrovat (\(status))")
+    }
+
+    fileprivate func hotKeyReleased() {
+        guard !typing, flagsMonitor == nil else { return }
+        // Simulované číslice se nesmí potkat s drženým ⌃/⌥: počkáme na puštění
+        // (jednorázový monitor, max. 2 s — žádné dotazování ve smyčce).
+        if CGEventSource.flagsState(.combinedSessionState).intersection(modifierMask).isEmpty {
+            runFromHotkey()
+            return
+        }
+        flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] ev in
+            guard let self else { return }
+            if ev.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                .intersection([.control, .option, .command, .shift, .function]).isEmpty {
+                self.stopWaitingForModifiers()
+                self.runFromHotkey()
+            }
+        }
+        let timeout = DispatchWorkItem { [weak self] in
+            self?.stopWaitingForModifiers()
+            log("zkratka: modifikátory drženy přes 2 s — zrušeno")
+            NSSound.beep()
+        }
+        flagsTimeout = timeout
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: timeout)
+    }
+
+    private func stopWaitingForModifiers() {
+        if let m = flagsMonitor { NSEvent.removeMonitor(m); flagsMonitor = nil }
+        flagsTimeout?.cancel(); flagsTimeout = nil
+    }
+
+    private func runFromHotkey() {
+        guard AXIsProcessTrusted() else {
+            log("zkratka: chybí oprávnění Zpřístupnění")
+            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(opts)
+            NSSound.beep()
+            return
+        }
+        guard frontFirefox() != nil else {
+            log("zkratka: vepředu není Firefox — nic nepíšu")
+            NSSound.beep()
+            return
+        }
+        var pids = onScreenPids()
+        if observedPid != 0, let i = pids.firstIndex(of: observedPid) { pids.insert(pids.remove(at: i), at: 0) }
+        guard let card = findCard(in: pids) else {
+            log("zkratka: kartička s kódem nenalezena")
+            NSSound.beep()
+            return
+        }
+        learnOwner(pid: card.pid)
+        type(card.code, source: "zkratka")
+    }
+
+    // MARK: automatické spuštění
+
+    /// Zapamatuje si proces, který kartičku ukazuje, a začne sledovat jeho okna.
+    private func learnOwner(pid: pid_t) {
+        guard let app = NSRunningApplication(processIdentifier: pid), let id = identity(of: app) else {
+            log("proces kartičky (pid \(pid)) nemá identitu — automatika nepůjde, zkratka ano")
+            return
+        }
+        if UserDefaults.standard.string(forKey: ownerDefaultsKey) != id {
+            UserDefaults.standard.set(id, forKey: ownerDefaultsKey)
+            log("naučeno: kartičku ukazuje \(app.localizedName ?? "?") [\(id)]")
+        }
+        if observedPid != pid { attach(to: pid) }
+    }
+
+    private func attachToKnownOwner() {
+        guard let id = UserDefaults.standard.string(forKey: ownerDefaultsKey) else {
+            log("proces kartičky zatím neznám — poprvé použij ⌃⌥C")
+            return
+        }
+        if let app = runningApp(withIdentity: id) {
+            attach(to: app.processIdentifier)
+        } else {
+            log("proces kartičky [\(id)] neběží — počkám, až se spustí")
+        }
+    }
+
+    private func attach(to pid: pid_t) {
+        detach()
+        var obs: AXObserver?
+        let err = AXObserverCreate(pid, { _, _, notification, _ in
+            Controller.shared.cardOwnerEvent(notification as String)
+        }, &obs)
+        guard err == .success, let obs else {
+            log("AXObserver pro pid \(pid) selhal (\(err.rawValue))")
+            return
+        }
+        let appEl = AXUIElementCreateApplication(pid)
+        for n in [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
+                  kAXMainWindowChangedNotification, kAXApplicationShownNotification] {
+            AXObserverAddNotification(obs, appEl, n as CFString, nil)
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
+        observer = obs
+        observedPid = pid
+        log("sleduji okna procesu kartičky (pid \(pid))")
+        // Okno mohlo vzniknout dřív, než jsme se připojili.
+        scheduleAutoAttempts()
+    }
+
+    private func detach() {
+        if let obs = observer {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
+        }
+        observer = nil
+        observedPid = 0
+    }
+
+    fileprivate func cardOwnerEvent(_ notification: String) {
+        scheduleAutoAttempts()
+    }
+
+    private func scheduleAutoAttempts() {
+        autoWork.forEach { $0.cancel() }
+        autoWork = autoAttemptDelays.map { delay in
+            let item = DispatchWorkItem { [weak self] in self?.autoAttempt() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+            return item
+        }
+    }
+
+    private func autoAttempt() {
+        guard !typing, observedPid != 0, AXIsProcessTrusted() else { return }
+        guard let card = findCard(in: [observedPid]) else { return }
+        guard let firefox = frontFirefox(), firefoxPopupInFront(firefox) else { return }
+        autoWork.forEach { $0.cancel() }
+        if card.code == lastCode, Date().timeIntervalSince(lastCodeAt) < sameCodeCooldown {
+            return // tenhle kód už jsme psali
+        }
+        type(card.code, source: "auto")
+    }
+
+    @objc private func appLaunched(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              let id = UserDefaults.standard.string(forKey: ownerDefaultsKey),
+              identity(of: app) == id, AXIsProcessTrusted() else { return }
+        attach(to: app.processIdentifier)
+    }
+
+    @objc private func appTerminated(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.processIdentifier == observedPid else { return }
+        log("proces kartičky skončil")
+        detach()
+    }
+
+    @objc private func accessibilityChanged() {
+        // Změna se do AXIsProcessTrusted propisuje s malým zpožděním.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, AXIsProcessTrusted(), self.observer == nil else { return }
+            log("oprávnění Zpřístupnění uděleno")
+            self.attachToKnownOwner()
+        }
+    }
+
+    // MARK: psaní
+
+    private func type(_ code: String, source: String) {
+        typing = true
+        let digits = Array(code)
+        func step(_ i: Int) {
+            if i == digits.count {
+                typing = false
+                lastCode = code
+                lastCodeAt = Date()
+                log("\(source): kód napsán")
+                return
+            }
+            guard frontFirefox() != nil else {
+                typing = false
+                log("\(source): Firefox přestal být vepředu — přerušeno")
+                NSSound.beep()
+                return
+            }
+            postKey(keypad[digits[i]]!)
+            DispatchQueue.main.asyncAfter(deadline: .now() + keyDelay) { step(i + 1) }
+        }
+        step(0)
+    }
+}
+
+// MARK: - Vstupní bod
+
+let args = CommandLine.arguments
+
+if args.contains("--match") {
+    var lines: [String] = []
+    while let l = readLine() { if !l.isEmpty { lines.append(l) } }
+    if looksLikeCard(lines), let code = findCode(in: lines) { print(code); exit(0) }
+    exit(2)
+}
+
+if args.contains("--dump") || args.contains("--find") {
+    guard AXIsProcessTrusted() else {
+        FileHandle.standardError.write("Chybí oprávnění Zpřístupnění pro Terminál.\n".data(using: .utf8)!)
+        exit(5)
+    }
+    if args.contains("--dump") { _ = findCard(in: onScreenPids(), dump: true); exit(0) }
+    guard let card = findCard(in: onScreenPids()) else { print("kartička nenalezena"); exit(2) }
+    let app = NSRunningApplication(processIdentifier: card.pid)
+    print("\(card.code)  ← pid \(card.pid) \(app?.localizedName ?? "?") [\(app.flatMap(identity) ?? "?")]")
+    exit(0)
+}
+
+if args.contains("--register-login") || args.contains("--unregister-login") {
+    do {
+        if args.contains("--register-login") {
+            try SMAppService.mainApp.register()
+        } else {
+            try SMAppService.mainApp.unregister()
+        }
+        print("OK (stav: \(SMAppService.mainApp.status.rawValue))")
+        exit(0)
+    } catch {
+        FileHandle.standardError.write("\(error.localizedDescription)\n".data(using: .utf8)!)
+        exit(1)
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+app.delegate = Controller.shared
+app.run()
