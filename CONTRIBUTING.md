@@ -1,4 +1,4 @@
-# Contributing to CodeFill
+# Contributing to Code Fill for iCloud
 
 Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
@@ -21,7 +21,7 @@ ARCHS=arm64 ./build.sh --install   # fast single-arch build, install, launch
 ```
 
 Every new build has a new ad-hoc signature, so macOS asks for the Accessibility permission again.
-Remove CodeFill from the list with **−** and add it again.
+Remove Code Fill from the list with **−** and add it again.
 
 | File | What it does |
 |------|--------------|
@@ -37,11 +37,11 @@ Remove CodeFill from the list with **−** and add it again.
 ### Diagnostics
 
 ```
-B=~/Applications/CodeFill.app/Contents/MacOS/CodeFill
-$B --find     # find the card: code + owning process (Terminal needs Accessibility)
-$B --dump     # texts of every on-screen window, per process
-printf 'Enable Password AutoFill for Firefox\n482 917\n' | $B --match            # → 482917
-printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | $B --match --known-owner
+B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
+"$B" --find     # find the card: code + owning process (Terminal needs Accessibility)
+"$B" --dump     # texts of every on-screen window, per process
+printf 'Enable Password AutoFill for Firefox\n482 917\n' | "$B" --match            # → 482917
+printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | "$B" --match --known-owner
 ```
 
 ### Principles

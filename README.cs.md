@@ -1,13 +1,13 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Ikona CodeFill"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Ikona Code Fill for iCloud"></p>
 
-# CodeFill
+# Code Fill for iCloud
 
 **Už žádné přepisování kódu Hesel na iCloudu ve Firefoxu.**
 
 Když ve Firefoxu poprvé v session použiješ rozšíření
 Hesla na iCloudu, chce 6místný
 ověřovací kód. macOS ho ukáže na samostatné kartičce „Enable Password AutoFill for Firefox“.
-CodeFill kód z kartičky přečte a sám ho napíše do popupu rozšíření.
+Code Fill kód z kartičky přečte a sám ho napíše do popupu rozšíření.
 
 *English: [README.md](README.md)*
 
@@ -21,26 +21,26 @@ CodeFill kód z kartičky přečte a sám ho napíše do popupu rozšíření.
 
 ## Instalace
 
-1. Z [Releases](https://github.com/filippohl785/firefox_password_filler/releases/latest) stáhni
-   nejnovější **CodeFill-….zip** a otevři ho.
-2. Přesuň **CodeFill.app** do složky **Aplikace**.
-3. Otevři CodeFill. macOS napíše, že nemůže ověřit vývojáře. Je to proto, že CodeFill je
+1. Z [Releases](https://github.com/filippohl785/code-fill-for-icloud/releases/latest) stáhni
+   nejnovější **Code-Fill-for-iCloud-….zip** a otevři ho.
+2. Přesuň **Code Fill for iCloud.app** do složky **Aplikace**.
+3. Otevři Code Fill. macOS napíše, že nemůže ověřit vývojáře. Je to proto, že Code Fill je
    zdarma, bez placeného certifikátu od Applu. Klikni na **Hotovo**.
-4. Otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů a u CodeFill klikni na
+4. Otevři **Nastavení systému → Soukromí a zabezpečení**, sjeď dolů a u Code Fill klikni na
    **Přesto otevřít**. Pak to potvrď.
-5. V okně CodeFill klikni na **Otevřít nastavení Zpřístupnění** a zapni **CodeFill**.
+5. V okně Code Fill klikni na **Otevřít nastavení Zpřístupnění** a zapni **Code Fill for iCloud**.
 
-CodeFill pak najdeš v menu baru (ikona mraku) a spouští se po přihlášení. To můžeš v jeho menu
+Code Fill pak najdeš v menu baru (ikona mraku) a spouští se po přihlášení. To můžeš v jeho menu
 vypnout.
 
-> **Aktualizace:** ukonči CodeFill z menu, nahraď aplikaci a znovu ji otevři. macOS bere každé
-> sestavení jako novou aplikaci, takže je potřeba znovu povolit Zpřístupnění: odeber CodeFill
+> **Aktualizace:** ukonči Code Fill z menu, nahraď aplikaci a znovu ji otevři. macOS bere každé
+> sestavení jako novou aplikaci, takže je potřeba znovu povolit Zpřístupnění: odeber Code Fill
 > tlačítkem **−** a přidej ho přes **+**.
 
 ## Použití
 
 Klikni ve Firefoxu do přihlašovacího pole. Když se objeví popup rozšíření a kartička s kódem,
-CodeFill během zlomku sekundy napíše kód do popupu. Kdyby to někdy nezabralo, zmáčkni **⌃⌥⌘C**.
+Code Fill během zlomku sekundy napíše kód do popupu. Kdyby to někdy nezabralo, zmáčkni **⌃⌥⌘C**.
 
 Ikona v menu baru ukazuje stav a poslední výsledek. Z menu můžeš automatiku pozastavit, zapnout
 nebo vypnout spouštění po přihlášení a otevřít log.
@@ -50,8 +50,8 @@ nebo vypnout spouštění po přihlášení a otevřít log.
 Potřebuješ Xcode Command Line Tools (`xcode-select --install`). Placený účet není potřeba.
 
 ```
-git clone https://github.com/filippohl785/firefox_password_filler.git
-cd firefox_password_filler
+git clone https://github.com/filippohl785/code-fill-for-icloud.git
+cd code-fill-for-icloud
 ./build.sh --install
 ```
 
@@ -60,12 +60,18 @@ Aplikaci, kterou si sestavíš sám, macOS neblokuje, takže krok „Přesto ote
 ## Řešení potíží
 
 - **Log** otevřeš z menu přes **Zobrazit log**, nebo ho najdeš v `~/Library/Logs/CodeFill.log`.
-- **Zpřístupnění je zapnuté, ale CodeFill hlásí, že chybí:** položka patří ke starší verzi.
-  Odeber ji tlačítkem **−** a přidej CodeFill znovu.
+- **Zpřístupnění je zapnuté, ale Code Fill hlásí, že chybí:** položka patří ke starší verzi.
+  Odeber ji tlačítkem **−** a přidej Code Fill znovu.
 - Diagnostiku (`--find`, `--dump`) a podrobnosti o fungování najdeš v anglickém
   [README](README.md).
 
+## Podobné projekty
+
+Používáš místo Firefoxu Chrome nebo jiný prohlížeč na Chromiu? Podívej se na
+[CodeFiller](https://github.com/EthanPany/codefiller). Je to samostatný projekt, který dělá totéž
+pro prohlížeče na Chromiu pomocí snímání obrazovky a OCR.
+
 ## Licence
 
-[MIT](LICENSE). CodeFill je nezávislý projekt, není spojený s Applem ani Mozillou. iCloud
+[MIT](LICENSE). Code Fill je nezávislý projekt, není spojený s Applem ani Mozillou. iCloud
 a Firefox jsou ochranné známky svých vlastníků.

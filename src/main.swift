@@ -1,4 +1,4 @@
-// CodeFill — fills in the iCloud Passwords extension's verification code in
+// Code Fill for iCloud — fills in the iCloud Passwords extension's verification code in
 // Firefox. See README.md for what it does and how.
 //
 // Diagnostics from Terminal (Terminal then needs the Accessibility permission):

@@ -42,6 +42,6 @@ func menuBarIcon() -> NSImage {
         return true
     }
     img.isTemplate = true
-    img.accessibilityDescription = "CodeFill"
+    img.accessibilityDescription = "Code Fill for iCloud"
     return img
 }

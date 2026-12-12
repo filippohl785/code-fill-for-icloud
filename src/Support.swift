@@ -4,7 +4,7 @@ import Foundation
 
 // MARK: - Configuration
 
-let repoURL = URL(string: "https://github.com/filippohl785/firefox_password_filler")!
+let repoURL = URL(string: "https://github.com/filippohl785/code-fill-for-icloud")!
 
 /// The process that shows the "Enable Password AutoFill for Firefox" card.
 /// Firefox starts it itself as the native messaging host of the extension.

@@ -26,8 +26,8 @@ final class Onboarding: NSObject, NSWindowDelegate {
         guard let window, window.isVisible else { return }
         let trusted = Controller.shared.isTrusted
         statusLabel.stringValue = trusted
-            ? L("✅ Permission granted. CodeFill is ready — you can close this window.",
-                "✅ Oprávnění uděleno. CodeFill je připravený — okno můžeš zavřít.")
+            ? L("✅ Permission granted. Code Fill is ready — you can close this window.",
+                "✅ Oprávnění uděleno. Code Fill je připravený — okno můžeš zavřít.")
             : L("⏳ Waiting for the Accessibility permission…",
                 "⏳ Čekám na oprávnění Zpřístupnění…")
         grantButton.isHidden = trusted
@@ -40,7 +40,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
     private func build() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 100),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = "CodeFill"
+        w.title = "Code Fill for iCloud"
         w.isReleasedWhenClosed = false
         w.delegate = self
 
@@ -49,9 +49,8 @@ final class Onboarding: NSObject, NSWindowDelegate {
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
 
-        let title = NSTextField(labelWithString: L("CodeFill fills in the iCloud Passwords code in Firefox",
-                                                    "CodeFill vyplní kód Hesel na iCloudu ve Firefoxu"))
-        title.font = .boldSystemFont(ofSize: 15)
+        let title = NSTextField(labelWithString: "Code Fill for iCloud")
+        title.font = .boldSystemFont(ofSize: 18)
         title.lineBreakMode = .byWordWrapping
         title.maximumNumberOfLines = 0
 
@@ -61,32 +60,32 @@ final class Onboarding: NSObject, NSWindowDelegate {
 
         var body = L("""
             When the iCloud Passwords extension asks for a 6-digit verification code, \
-            CodeFill reads it from the macOS card and types it into the extension popup for you.
+            Code Fill reads it from the macOS card and types it into the extension popup for you.
 
             It needs one permission, Accessibility, to read the card and type the digits:
               1. Click “Open Accessibility Settings”.
-              2. Turn on CodeFill in the list.
+              2. Turn on Code Fill for iCloud in the list.
                   Already listed (e.g. after an update)? Remove it with − and add it again with +.
 
             After that it works on its own. Manual fallback: ⌃⌥⌘C.
-            CodeFill lives in the menu bar (cloud icon). Everything stays on your Mac — no network, \
+            Code Fill lives in the menu bar (cloud icon). Everything stays on your Mac — no network, \
             no screenshots, and it reads nothing but the card.
             """, """
-            Když rozšíření Hesla na iCloudu chce 6místný ověřovací kód, CodeFill ho přečte \
+            Když rozšíření Hesla na iCloudu chce 6místný ověřovací kód, Code Fill ho přečte \
             z kartičky macOS a napíše za tebe do popupu rozšíření.
 
             Potřebuje jedno oprávnění, Zpřístupnění, aby mohl kartičku přečíst a napsat číslice:
               1. Klikni na „Otevřít nastavení Zpřístupnění“.
-              2. V seznamu zapni CodeFill.
+              2. V seznamu zapni Code Fill for iCloud.
                   Už tam je (např. po aktualizaci)? Odeber ho tlačítkem − a přidej znovu přes +.
 
             Pak už funguje sám. Ruční záloha: ⌃⌥⌘C.
-            CodeFill najdeš v menu baru (ikona mraku). Všechno zůstává na tvém Macu — žádná síť, \
+            Code Fill najdeš v menu baru (ikona mraku). Všechno zůstává na tvém Macu — žádná síť, \
             žádné screenshoty a nečte nic jiného než kartičku.
             """)
         if Controller.shared.isTranslocated {
-            body = L("⚠️ Move CodeFill to the Applications folder first, then open it again.\n\n",
-                     "⚠️ Nejdřív přesuň CodeFill do složky Aplikace a pak ho otevři znovu.\n\n") + body
+            body = L("⚠️ Move Code Fill for iCloud to the Applications folder first, then open it again.\n\n",
+                     "⚠️ Nejdřív přesuň Code Fill for iCloud do složky Aplikace a pak ho otevři znovu.\n\n") + body
         }
         let text = NSTextField(wrappingLabelWithString: body)
         text.preferredMaxLayoutWidth = 452

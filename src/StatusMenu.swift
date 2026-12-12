@@ -22,7 +22,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func symbol(_ names: [String]) -> NSImage? {
         for n in names {
-            if let img = NSImage(systemSymbolName: n, accessibilityDescription: "CodeFill") {
+            if let img = NSImage(systemSymbolName: n, accessibilityDescription: "Code Fill for iCloud") {
                 img.isTemplate = true
                 return img
             }
@@ -36,7 +36,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             ? symbol(["exclamationmark.triangle.fill"])
             : menuBarIcon()
         item.button?.appearsDisabled = !warn && !controller.autoFillEnabled
-        item.button?.toolTip = "CodeFill — \(statusText)"
+        item.button?.toolTip = "Code Fill for iCloud — \(statusText)"
     }
 
     private var statusText: String {
@@ -50,7 +50,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let title = NSMenuItem(title: "CodeFill \(appVersion)", action: nil, keyEquivalent: "")
+        let title = NSMenuItem(title: "Code Fill for iCloud \(appVersion)", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
         menu.addItem(disabled((controller.isTrusted ? "● " : "⚠︎ ") + statusText))
@@ -75,7 +75,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(action(L("Show Log", "Zobrazit log"), #selector(showLog)))
         menu.addItem(action(L("Project on GitHub", "Projekt na GitHubu"), #selector(openRepo)))
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: L("Quit CodeFill", "Ukončit CodeFill"),
+        let quit = NSMenuItem(title: L("Quit Code Fill for iCloud", "Ukončit Code Fill for iCloud"),
                               action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
