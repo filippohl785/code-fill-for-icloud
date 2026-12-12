@@ -46,11 +46,15 @@ jobs:
           security import "$RUNNER_TEMP/signing.p12" -k "$KC" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign -x
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" > /dev/null
           rm -f "$RUNNER_TEMP/signing.p12"
+          # codesign finds the private key only through the keychain search list
+          # (this runner is ephemeral, so changing it here is fine).
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KC"
           echo "CODESIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
 
       - name: Build
         env:
-          CODESIGN_IDENTITY: Code Fill for iCloud Signing
+          CODESIGN_IDENTITY: 18DA1194C3AFD86EFB3E2372A065CE4A41831740  # SHA-1 of the project certificate
           REQUIRE_SIGNING: "1"
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
