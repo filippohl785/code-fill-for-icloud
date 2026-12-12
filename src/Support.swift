@@ -41,6 +41,10 @@ enum DefaultsKey {
     static let cardOwner = "cardOwner"
     static let autoFillDisabled = "autoFillDisabled"
     static let didFirstRun = "didFirstRun"
+    /// Code signature (designated requirement) that last held the permission.
+    static let trustedSignature = "trustedSignature"
+    /// Signature for which a stale permission entry was already removed.
+    static let resetForSignature = "resetForSignature"
 }
 
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"

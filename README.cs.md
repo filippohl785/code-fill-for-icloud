@@ -84,9 +84,13 @@ Varovný trojúhelník místo mraku znamená, že chybí oprávnění Zpřístup
 1. Ikona v menu baru → **Ukončit Code Fill for iCloud**.
 2. Nahraď aplikaci ve složce Aplikace novou verzí a otevři ji. Když se macOS zeptá, znovu potvrď
    **Přesto otevřít**.
-3. Znovu povol Zpřístupnění. macOS bere každou verzi jako novou aplikaci, takže v **Nastavení
-   systému → Soukromí a zabezpečení → Zpřístupnění** odeber starou položku tlačítkem **−** a zapni
-   novou (když v seznamu není, přidej ji přes **+**).
+
+To je vše. Každé vydání je podepsané stejným certifikátem projektu, takže macOS **oprávnění
+Zpřístupnění při aktualizaci zachová**.
+
+Kdyby se podpis někdy změnil (třeba když přejdeš mezi staženým vydáním a aplikací, kterou si
+sestavíš sám), Code Fill starou neplatnou položku oprávnění sám odstraní a zeptá se znovu. V Nastavení
+systému ji pak stačí jen **zapnout**.
 
 ## Odinstalace
 
@@ -115,7 +119,8 @@ Ne. Aplikace nemá žádný síťový kód. Můžeš si to ověřit sám: zhruba
 [`src/`](src).
 
 **Proč macOS píše, že nemůže ověřit vývojáře?**
-Notarizace vyžaduje placené členství v Apple Developer Programu. Aplikace je zdarma, proto ho nemá.
+Notarizace vyžaduje placené členství v Apple Developer Programu. Aplikace je zdarma, proto je
+podepsaná vlastním certifikátem projektu, ne certifikátem od Applu.
 Každé vydání se ale veřejně sestavuje přes GitHub Actions, takže stažený soubor můžeš
 [ověřit](SECURITY.md#verifying-a-download) nebo si aplikaci
 [sestavit sám](#sestavení-ze-zdrojového-kódu).
@@ -124,7 +129,7 @@ Každé vydání se ale veřejně sestavuje přes GitHub Actions, takže stažen
 
 | Problém | Řešení |
 |---|---|
-| Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří ke starší verzi. Odeber ji tlačítkem **−** a aplikaci přidej znovu přes **+**. |
+| Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří k jinak podepsané kopii aplikace. Ukonči Code Fill, odeber položku tlačítkem **−**, otevři Code Fill znovu a novou položku zapni. |
 | Kód se nevyplnil automaticky | Zmáčkni **⌃⌥⌘C**. Pak se podívej do **Zobrazit log**: řádek `auto: card visible but not filled — …` říká proč. |
 | Zkratka jen pípne | Důvod je v logu: Firefox nebyl vepředu, nebo na obrazovce nebyla kartička s kódem. |
 | „Nejdřív přesuň Code Fill do složky Aplikace“ | Otevřel jsi ho ze Stažených souborů nebo přímo ze ZIPu. Přesuň aplikaci do Aplikací a otevři ji odtud. |
@@ -156,7 +161,9 @@ cd code-fill-for-icloud
 ./build.sh --install            # sestavit, zkopírovat do ~/Applications a spustit
 ```
 
-Aplikaci, kterou si sestavíš sám, macOS neblokuje, takže krok **Přesto otevřít** odpadá.
+Aplikaci, kterou si sestavíš sám, macOS neblokuje, takže krok **Přesto otevřít** odpadá. Je ale
+podepsaná ad-hoc (bez certifikátu projektu), takže se macOS po každém sestavení znovu zeptá na
+oprávnění Zpřístupnění.
 
 ## Podobné projekty
 

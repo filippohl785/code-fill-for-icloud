@@ -6,6 +6,10 @@
 #
 # Env: VERSION=1.2.3 sets the app version (used by the release workflow).
 #      ARCHS="arm64" builds a single architecture (faster while developing).
+#      CODESIGN_IDENTITY / CODESIGN_KEYCHAIN sign with the project certificate
+#        (set by the release workflow). Locally the maintainer's keychain in
+#        ~/.config/code-fill-for-icloud/signing is used when present.
+#      REQUIRE_SIGNING=1 fails unless the official project certificate signed it.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,6 +19,10 @@ EXEC=CodeFill
 APP="build/$NAME.app"
 ARCHS=${ARCHS:-"arm64 x86_64"}
 MIN_MACOS=13.0
+# SHA-1 of the official project signing certificate (public information).
+# macOS remembers the Accessibility permission by this certificate, so every
+# release signed with it keeps the permission across updates.
+OFFICIAL_CERT_SHA1=18da1194c3afd86efb3e2372a065ce4a41831740
 
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -34,14 +42,33 @@ done
 lipo -create "${slices[@]}" -output "$APP/Contents/MacOS/$EXEC"
 rm -f "${slices[@]}"
 
-# Ad-hoc signature (free, no Apple Developer account) with the hardened
-# runtime: macOS then refuses to inject foreign code (DYLD_INSERT_LIBRARIES,
-# unsigned libraries, debuggers) into a process that holds the Accessibility
-# permission. macOS ties that permission to the signature, so after
-# installing a new build the permission has to be granted again.
-codesign --force --options runtime --sign - --identifier "$BUNDLE_ID" "$APP"
+# Signing. Always with the hardened runtime: macOS then refuses to inject
+# foreign code (DYLD_INSERT_LIBRARIES, unsigned libraries, debuggers) into a
+# process that holds the Accessibility permission.
+IDENTITY=${CODESIGN_IDENTITY:-}
+KEYCHAIN=${CODESIGN_KEYCHAIN:-}
+LOCAL_SIGNING="$HOME/.config/code-fill-for-icloud/signing"
+if [ -z "$IDENTITY" ] && [ -f "$LOCAL_SIGNING/signing.keychain-db" ]; then
+    IDENTITY="Code Fill for iCloud Signing"
+    KEYCHAIN="$LOCAL_SIGNING/signing.keychain-db"
+    security unlock-keychain -p "$(cat "$LOCAL_SIGNING/keychain-password")" "$KEYCHAIN"
+fi
+if [ -n "$IDENTITY" ]; then
+    codesign --force --options runtime --timestamp=none ${KEYCHAIN:+--keychain "$KEYCHAIN"} \
+        --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
+    SIGNED_BY="certificate \"$IDENTITY\""
+else
+    # Ad-hoc (no certificate): fine for trying things out, but macOS treats
+    # every such build as a new app and asks for the permission again.
+    codesign --force --options runtime --sign - --identifier "$BUNDLE_ID" "$APP"
+    SIGNED_BY="ad-hoc"
+fi
 codesign --verify --strict "$APP"
-echo "Built: $APP ($(lipo -archs "$APP/Contents/MacOS/$EXEC"))"
+if [ "${REQUIRE_SIGNING:-}" = "1" ]; then
+    codesign -d -r- "$APP" 2>&1 | grep -qiE "certificate (leaf|root) = H\"$OFFICIAL_CERT_SHA1\"" \
+        || { echo "Not signed with the official certificate ($OFFICIAL_CERT_SHA1)" >&2; exit 1; }
+fi
+echo "Built: $APP ($(lipo -archs "$APP/Contents/MacOS/$EXEC"), signed $SIGNED_BY)"
 
 if [ "${1:-}" = "--install" ]; then
     DEST="$HOME/Applications/$NAME.app"

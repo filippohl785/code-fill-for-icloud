@@ -62,6 +62,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         trimLogIfLarge()
         log("start, version \(appVersion)")
+        let hadPreviousRun = UserDefaults.standard.bool(forKey: DefaultsKey.didFirstRun)
         registerHotKey()
         firstRunSetup()
 
@@ -79,10 +80,47 @@ final class Controller: NSObject, NSApplicationDelegate {
         statusMenu = StatusMenu(controller: self)
 
         if isTrusted {
+            rememberTrustedSignature()
             attachToKnownOwner()
         } else {
             log("waiting for the Accessibility permission")
+            removeStaleAccessibilityEntry(hadPreviousRun: hadPreviousRun)
             Onboarding.shared.show()
+        }
+    }
+
+    // MARK: - Keeping the permission entry usable
+
+    func rememberTrustedSignature() {
+        guard let sig = ownSignature() else { return }
+        UserDefaults.standard.set(sig, forKey: DefaultsKey.trustedSignature)
+    }
+
+    /// macOS remembers the Accessibility permission by code signature. When the
+    /// signature changed (a build signed differently, e.g. from source), the old
+    /// entry still looks switched on but no longer applies, and switching it off
+    /// and on doesn't help. Remove that entry once, so the system adds a fresh
+    /// one that only needs to be switched on. Releases signed with the project
+    /// certificate keep their signature, so this doesn't happen on updates.
+    private func removeStaleAccessibilityEntry(hadPreviousRun: Bool) {
+        let d = UserDefaults.standard
+        guard let sig = ownSignature(), !isTranslocated else { return }
+        let trusted = d.string(forKey: DefaultsKey.trustedSignature)
+        guard trusted != sig, d.string(forKey: DefaultsKey.resetForSignature) != sig,
+              trusted != nil || hadPreviousRun else { return }
+        d.set(sig, forKey: DefaultsKey.resetForSignature)
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        p.arguments = ["reset", "Accessibility", bundleID]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run(); p.waitUntilExit() } catch { log("could not reset the old permission entry"); return }
+        log("signature changed: removed the old Accessibility entry (status \(p.terminationStatus))")
+        // Let the system list the app again, ready to be switched on.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(opts)
         }
     }
 
@@ -109,6 +147,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             guard let self else { return }
             if self.isTrusted, self.observer == nil {
                 log("Accessibility permission granted")
+                self.rememberTrustedSignature()
                 self.attachToKnownOwner()
             }
             self.onChange?()

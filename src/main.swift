@@ -5,6 +5,7 @@
 //   CodeFill --find      find the card, print the code and the owning process
 //   CodeFill --dump      print window texts of Apple-signed processes (codes redacted)
 //   CodeFill --match     texts of one window on stdin → code (tests the matching)
+//   CodeFill --signature print the code signature macOS ties the permission to
 
 import AppKit
 
@@ -12,6 +13,11 @@ let args = CommandLine.arguments
 
 if args.contains("--redact") {
     while let l = readLine() { print(redactCodes(l)) }
+    exit(0)
+}
+
+if args.contains("--signature") {
+    print(ownSignature() ?? "unsigned")
     exit(0)
 }
 

@@ -65,7 +65,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
             It needs one permission, Accessibility, to read the card and type the digits:
               1. Click “Open Accessibility Settings”.
               2. Turn on Code Fill for iCloud in the list.
-                  Already listed (e.g. after an update)? Remove it with − and add it again with +.
+                  Listed but it still says it's missing? Remove it with − and open Code Fill again.
 
             After that it works on its own. Manual fallback: ⌃⌥⌘C.
             Code Fill lives in the menu bar (cloud icon). Everything stays on your Mac — no network, \
@@ -77,7 +77,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
             Potřebuje jedno oprávnění, Zpřístupnění, aby mohl kartičku přečíst a napsat číslice:
               1. Klikni na „Otevřít nastavení Zpřístupnění“.
               2. V seznamu zapni Code Fill for iCloud.
-                  Už tam je (např. po aktualizaci)? Odeber ho tlačítkem − a přidej znovu přes +.
+                  Je zapnutý, a přesto hlásí, že chybí? Odeber ho tlačítkem − a Code Fill otevři znovu.
 
             Pak už funguje sám. Ruční záloha: ⌃⌥⌘C.
             Code Fill najdeš v menu baru (ikona mraku). Všechno zůstává na tvém Macu — žádná síť, \

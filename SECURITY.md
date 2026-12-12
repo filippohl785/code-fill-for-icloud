@@ -66,14 +66,28 @@ You can also build the app yourself from source. See the README.
 
 ## Why macOS warns about the app
 
-The app is signed ad-hoc rather than with a paid Apple Developer ID, so it isn't notarized, and
-macOS asks you to confirm it once (**Open Anyway**). That is expected for free open-source apps
+Releases are signed with the project's own certificate rather than a paid Apple Developer ID, so
+they aren't notarized, and macOS asks you to confirm each downloaded version once (**Open Anyway**). That is expected for free open-source apps
 and doesn't affect the protections above. If you prefer, build it from source: an app you build
 yourself isn't quarantined.
 
-Because of the ad-hoc signature, macOS treats each new version as a new app. After an update you
-need to grant Accessibility again. This is intentional on macOS's side: a different binary never
-silently inherits the permission.
+## How the Accessibility permission carries over
+
+macOS remembers the permission by the app's code signature. Every release is signed with the same
+project certificate (SHA-1 `18da1194c3afd86efb3e2372a065ce4a41831740`), so an update keeps the
+permission, and an app signed by anyone else never inherits it.
+
+- **The signing key** is kept only by the maintainer and in encrypted GitHub secrets, which are
+  used only by the release workflow on a version tag and never exposed to pull requests. During
+  the build it sits in a temporary keychain that is deleted afterwards. The release workflow
+  refuses to publish anything not signed with this exact certificate.
+- **Builds from source** are signed ad-hoc, so macOS asks for the permission again after each
+  build. A copy someone else rebuilt or modified can never use your permission.
+- **If the signature changes**, the app removes its own now-invalid permission entry (with
+  `tccutil reset Accessibility io.github.filippohl785.CodeFillForICloud`) and asks again. It only
+  ever touches its own entry.
+- **If the key were ever compromised**, a new certificate would be issued and announced in the
+  release notes, and you would grant the permission once more.
 
 ## Removing the app completely
 

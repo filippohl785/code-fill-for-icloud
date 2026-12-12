@@ -21,8 +21,9 @@ ARCHS=arm64 ./build.sh --install   # fast single-arch build, install, launch
 scripts/test.sh                    # run the tests (CI runs them on every pull request)
 ```
 
-Every new build has a new ad-hoc signature, so macOS asks for the Accessibility permission again.
-Remove Code Fill from the list with **−** and add it again.
+Your builds are signed ad-hoc (only the maintainer has the project certificate), so macOS asks
+for the Accessibility permission again after each build. The app removes its own stale entry, so
+you just switch the new one on. `CodeFill --signature` prints the signature macOS uses.
 
 | File | What it does |
 |------|--------------|
@@ -71,3 +72,8 @@ Bump nothing by hand. Tag and push, and GitHub Actions builds the app and publis
 ```
 git tag v1.1.0 && git push origin v1.1.0
 ```
+
+The release workflow signs with the project certificate from the `SIGNING_P12_BASE64` and
+`SIGNING_P12_PASSWORD` repository secrets and fails if the result isn't signed with it
+(`REQUIRE_SIGNING=1`). The maintainer's local copy of the certificate lives in a dedicated
+keychain in `~/.config/code-fill-for-icloud/signing`, which `build.sh` uses automatically.

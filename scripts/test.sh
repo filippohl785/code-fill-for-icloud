@@ -31,6 +31,13 @@ expect "big window"         -      "--known-owner" "$big"
 r=$(printf 'code 482 917 and 123456, order 1234567\n' | "$B" --redact)
 if [ "$r" = "code XXXXXX and XXXXXX, order 1234567" ]; then echo "ok    redaction"; else echo "FAIL  redaction: $r"; fail=1; fi
 
-if codesign -dv "$B" 2>&1 | grep -q 'flags=.*runtime'; then echo "ok    hardened runtime"; else echo "FAIL  hardened runtime missing"; fail=1; fi
+sig=$(codesign -dv "$B" 2>&1)
+if [[ "$sig" == *"flags="*"runtime"* ]]; then echo "ok    hardened runtime"; else echo "FAIL  hardened runtime missing"; fail=1; fi
+
+own=$("$B" --signature)
+if [[ "$own" == *"cdhash"* ]]; then
+    echo "note  ad-hoc signed: macOS will ask for the permission again after each build"
+elif [[ "$own" == *"certificate"* ]]; then echo "ok    stable signature (permission survives updates)"
+else echo "FAIL  signature: $own"; fail=1; fi
 
 [ $fail -eq 0 ] && echo "All tests passed." || { echo "Some tests failed."; exit 1; }

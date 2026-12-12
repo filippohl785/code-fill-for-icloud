@@ -14,11 +14,12 @@ That's it. The code fills in automatically; ⌃⌥⌘C is the manual fallback.
 `gh attestation verify Code-Fill-for-iCloud-<version>.zip --repo filippohl785/code-fill-for-icloud`
 proves it was built by this repository's release workflow. See SECURITY.md.
 
-**Updating:** quit Code Fill from its menu bar icon, replace the app, open it again, and grant
-the Accessibility permission again (remove Code Fill with − and add it with +).
+**Updating:** quit Code Fill from its menu bar icon, replace the app and open it again. The
+Accessibility permission is kept (releases since 1.0.0 are signed with the same certificate).
 
 ---
 
 **Instalace česky:** stáhni ZIP, přesuň Code Fill for iCloud.app do Aplikací a otevři ho. Když ho macOS
 zablokuje, klikni na „Hotovo“, pak v Nastavení systému → Soukromí a zabezpečení klikni na
 „Přesto otevřít“. Nakonec v okně Code Fill povol Zpřístupnění.
+Při aktualizaci jen nahraď aplikaci, oprávnění zůstane zachované.

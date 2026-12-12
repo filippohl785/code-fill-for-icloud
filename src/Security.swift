@@ -33,3 +33,18 @@ func redactCodes(_ s: String) -> String {
 func sanitizeForLog(_ s: String) -> String {
     String(s.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : Character($0) })
 }
+
+/// This app's designated requirement. With the project certificate it is the
+/// same for every release, which is what lets macOS keep the Accessibility
+/// permission across updates. An ad-hoc build gives a different one each time.
+func ownSignature() -> String? {
+    var code: SecCode?
+    guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+    var staticCode: SecStaticCode?
+    guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
+    var req: SecRequirement?
+    guard SecCodeCopyDesignatedRequirement(staticCode, [], &req) == errSecSuccess, let req else { return nil }
+    var text: CFString?
+    guard SecRequirementCopyString(req, [], &text) == errSecSuccess, let text else { return nil }
+    return text as String
+}

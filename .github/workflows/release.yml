@@ -26,8 +26,35 @@ jobs:
         with:
           persist-credentials: false
 
+      # Sign with the project certificate, so users keep the Accessibility
+      # permission across updates. The key lives only in encrypted repository
+      # secrets and in a temporary keychain that is deleted after the build.
+      - name: Import signing certificate
+        env:
+          SIGNING_P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [ -n "$SIGNING_P12_BASE64" ] || { echo "::error::SIGNING_P12_BASE64 secret is missing"; exit 1; }
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASS=$(openssl rand -hex 24)
+          printf '%s' "$SIGNING_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 1800 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import "$RUNNER_TEMP/signing.p12" -k "$KC" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign -x
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" > /dev/null
+          rm -f "$RUNNER_TEMP/signing.p12"
+          echo "CODESIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+
       - name: Build
+        env:
+          CODESIGN_IDENTITY: Code Fill for iCloud Signing
+          REQUIRE_SIGNING: "1"
         run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+
+      - name: Remove signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
       - name: Test
         run: scripts/test.sh

@@ -98,9 +98,13 @@ A warning triangle instead of the cloud means the Accessibility permission is mi
 1. Menu bar icon → **Quit Code Fill for iCloud**.
 2. Replace the app in Applications with the new version and open it. Confirm **Open Anyway** again
    if macOS asks.
-3. Grant Accessibility again. macOS treats every version as a new app, so in **System Settings →
-   Privacy & Security → Accessibility**, remove the old entry with **−** and switch on the new one
-   (add it with **+** if it isn't listed).
+
+That's it. Every release is signed with the same project certificate, so macOS **keeps the
+Accessibility permission** across updates.
+
+If the signature ever changes (for example when you switch between a downloaded release and an
+app you built yourself), Code Fill removes the old, no-longer-valid permission entry itself and
+asks again. You then only need to **switch it on** in System Settings.
 
 ## Uninstalling
 
@@ -129,8 +133,8 @@ No. The app has no network code at all. You can check the source yourself: about
 Swift in [`src/`](src).
 
 **Why does macOS say it can't verify the developer?**
-Notarization requires a paid Apple Developer membership. The app is free, so it's signed without
-one. Every release is built publicly by GitHub Actions, and you can
+Notarization requires a paid Apple Developer membership. The app is free, so it's signed with the
+project's own certificate instead of an Apple-issued one. Every release is built publicly by GitHub Actions, and you can
 [verify the download](SECURITY.md#verifying-a-download) or [build it yourself](#build-from-source).
 
 **Does ⌃⌥⌘C clash with other shortcuts?**
@@ -145,7 +149,7 @@ work, please [report it](#troubleshooting).
 
 | Problem | Solution |
 |---|---|
-| Accessibility is switched on, but the app says it's missing | The entry belongs to an older version. Remove it with **−** and add the app again with **+**. |
+| Accessibility is switched on, but the app says it's missing | The entry belongs to a differently signed copy of the app. Quit Code Fill, remove the entry with **−**, open Code Fill again and switch the new entry on. |
 | The code wasn't filled in automatically | Press **⌃⌥⌘C**. Then check **Show Log**: a line like `auto: card visible but not filled — …` says why. |
 | The hotkey only beeps | The log says why: Firefox wasn't in front, or no card with a code was on screen. |
 | “Move Code Fill to the Applications folder first” | You opened it from Downloads or the zip. Move the app to Applications and open it from there. |
@@ -187,7 +191,9 @@ cd code-fill-for-icloud
 ./build.sh --install            # build, copy to ~/Applications and launch
 ```
 
-An app you build yourself isn't quarantined, so the **Open Anyway** step is not needed.
+An app you build yourself isn't quarantined, so the **Open Anyway** step is not needed. It is
+signed ad-hoc (without the project certificate), so macOS asks for the Accessibility permission
+again after each build.
 
 ## Contributing
 
