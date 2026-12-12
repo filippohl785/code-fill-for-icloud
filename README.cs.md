@@ -67,8 +67,9 @@ Klikni na ikonu mraku v menu baru:
 
 | Položka | Co dělá |
 |---|---|
-| Stav | *Připraveno*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
+| Stav | *Připraveno — sleduji pomocníka Hesel* (Firefox běží), *Připraveno — čekám na Firefox*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
 | Naposledy: … | Výsledek posledního pokusu, např. *Kód vyplněn (10:42)* |
+| Povolit Zpřístupnění… | Jen když oprávnění chybí. Požádá o něj a otevře Nastavení systému. |
 | Vyplňovat kód automaticky | Zapne nebo vypne automatiku. Zkratka funguje dál. |
 | Ruční vyplnění: ⌃⌥⌘C | Připomínka zkratky |
 | Spouštět po přihlášení | Spouštění po přihlášení (ve výchozím stavu zapnuto) |
@@ -77,7 +78,8 @@ Klikni na ikonu mraku v menu baru:
 | Projekt na GitHubu | Otevře tuto stránku |
 | Ukončit | Ukončí aplikaci |
 
-Varovný trojúhelník místo mraku znamená, že chybí oprávnění Zpřístupnění.
+Varovný trojúhelník místo mraku znamená, že chybí oprávnění Zpřístupnění. Ztlumený mrak znamená,
+že je automatické vyplňování pozastavené.
 
 ## Aktualizace
 
@@ -129,10 +131,10 @@ Každé vydání se ale veřejně sestavuje přes GitHub Actions, takže stažen
 
 | Problém | Řešení |
 |---|---|
-| Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří k jinak podepsané kopii aplikace. Ukonči Code Fill, odeber položku tlačítkem **−**, otevři Code Fill znovu a novou položku zapni. |
+| Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří k jinak podepsané kopii aplikace. Odeber ji tlačítkem **−**, pak v menu Code Fill zvol **Povolit Zpřístupnění…** (nebo v jeho okně **Otevřít nastavení Zpřístupnění**) a novou položku zapni. |
 | Kód se nevyplnil automaticky | Zmáčkni **⌃⌥⌘C**. Pak se podívej do **Zobrazit log**: řádek `auto: card visible but not filled — …` říká proč. |
 | Zkratka jen pípne | Důvod je v logu: Firefox nebyl vepředu, nebo na obrazovce nebyla kartička s kódem. |
-| „Nejdřív přesuň Code Fill do složky Aplikace“ | Otevřel jsi ho ze Stažených souborů nebo přímo ze ZIPu. Přesuň aplikaci do Aplikací a otevři ji odtud. |
+| „Nejdřív přesuň Code Fill for iCloud do složky Aplikace“ | Otevřel jsi ho ze Stažených souborů nebo přímo ze ZIPu. Přesuň aplikaci do Aplikací a otevři ji odtud. |
 | V menu baru není ikona mraku | Aplikace neběží (otevři ji ze složky Aplikace), nebo je menu bar plný. Zkus skrýt jiné ikony. |
 
 Nevíš si rady? [Založ issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
@@ -142,7 +144,7 @@ a přilož řádky z logu.
 
 - **Čte:** jen okna procesů podepsaných Applem a z nich jen ověřovací kartičku.
 - **Píše:** nejvýš šest číslic, a jen když je vepředu Firefox.
-- **Ukládá:** dvě nastavení a log bez kódů.
+- **Ukládá:** pár nastavení a log bez kódů.
 - **Nikdy:** síť, screenshoty, schránka, hesla.
 - **Chrání:** falešné kartičky z aplikací, které nepodepsal Apple, odmítne a hardened runtime brání
   vložení cizího kódu.

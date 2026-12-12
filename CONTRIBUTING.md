@@ -42,7 +42,7 @@ you just switch the new one on. `CodeFill --signature` prints the signature macO
 ### Diagnostics
 
 ```
-B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
+B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"   # your build; a download is in /Applications
 "$B" --find     # find the card: code + owning process (Terminal needs Accessibility)
 "$B" --dump     # window texts of Apple processes, codes replaced with XXXXXX
 printf 'Enable Password AutoFill for Firefox\n482 917\n' | "$B" --match            # → 482917

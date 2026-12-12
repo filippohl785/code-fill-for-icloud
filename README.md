@@ -81,8 +81,9 @@ Click the cloud icon in the menu bar:
 
 | Item | What it does |
 |---|---|
-| Status line | *Ready*, *Auto-fill paused*, or *Needs Accessibility permission* |
+| Status line | *Ready — watching the Passwords helper* (Firefox is running), *Ready — waiting for Firefox*, *Auto-fill paused*, or *Needs Accessibility permission* |
 | Last: … | The result of the last attempt, e.g. *Code filled in (10:42)* |
+| Grant Accessibility Permission… | Only shown while the permission is missing. Asks for it and opens System Settings. |
 | Fill In Code Automatically | Turn automatic filling on or off. The hotkey keeps working. |
 | Manual fill: ⌃⌥⌘C | Reminder of the hotkey |
 | Open at Login | Start the app when you log in (on by default) |
@@ -91,7 +92,8 @@ Click the cloud icon in the menu bar:
 | Project on GitHub | Opens this page |
 | Quit | Quits the app |
 
-A warning triangle instead of the cloud means the Accessibility permission is missing.
+A warning triangle instead of the cloud means the Accessibility permission is missing. A dimmed
+cloud means automatic filling is paused.
 
 ## Updating
 
@@ -149,10 +151,10 @@ work, please [report it](#troubleshooting).
 
 | Problem | Solution |
 |---|---|
-| Accessibility is switched on, but the app says it's missing | The entry belongs to a differently signed copy of the app. Quit Code Fill, remove the entry with **−**, open Code Fill again and switch the new entry on. |
+| Accessibility is switched on, but the app says it's missing | The entry belongs to a differently signed copy of the app. Remove the entry with **−**, then choose **Grant Accessibility Permission…** in the Code Fill menu (or **Open Accessibility Settings** in its window) and switch the new entry on. |
 | The code wasn't filled in automatically | Press **⌃⌥⌘C**. Then check **Show Log**: a line like `auto: card visible but not filled — …` says why. |
 | The hotkey only beeps | The log says why: Firefox wasn't in front, or no card with a code was on screen. |
-| “Move Code Fill to the Applications folder first” | You opened it from Downloads or the zip. Move the app to Applications and open it from there. |
+| “Move Code Fill for iCloud to the Applications folder first” | You opened it from Downloads or the zip. Move the app to Applications and open it from there. |
 | No cloud icon in the menu bar | The app isn't running (open it from Applications), or the menu bar is full. Try hiding other icons. |
 
 Still stuck? [Open an issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
@@ -172,7 +174,7 @@ In short:
 
 - **Reads:** only windows of processes signed by Apple, and from them only the verification card.
 - **Types:** at most six digits, only while Firefox is in front.
-- **Stores:** two settings and a log without codes.
+- **Stores:** a few settings and a log without codes.
 - **Never:** network, screenshots, clipboard, passwords.
 - **Protected:** fake cards from non-Apple apps are rejected, and the hardened runtime blocks code
   injection.

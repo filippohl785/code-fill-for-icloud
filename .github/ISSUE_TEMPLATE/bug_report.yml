@@ -50,6 +50,7 @@ body:
       label: Diagnostic output (if the card isn't recognized)
       description: |
         With the card on screen, run in Terminal:
-        `"$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill" --dump`
+        `"/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill" --dump`
+        (Terminal needs the Accessibility permission for this.)
         It lists only Apple processes and hides codes automatically. Please double-check before posting.
       render: text

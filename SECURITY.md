@@ -20,7 +20,8 @@ Only the latest release is supported with security fixes.
 | **Reads** | Only windows of processes **signed by Apple itself** (checked with the code-signing requirement `anchor apple`). Every other app, including Firefox, is skipped without being looked at. |
 | **Uses** | One 6-digit number from the “Enable Password AutoFill for Firefox” card. |
 | **Types** | At most six digits, as numeric-keypad keys, and only while Firefox is the front app. With automatic fill, only into Firefox's small popup window. |
-| **Stores** | Two settings (auto-fill on/off, plus the card process ID if one is ever learned) and a log of events. The log **never contains codes**. Nothing else is written. |
+| **Stores** | A few settings: auto-fill on/off, a first-run flag, its own code signature (to notice when the permission entry no longer applies), and the card process ID if one is ever learned. Plus a log of events that **never contains codes**. Nothing else is written. |
+| **Runs** | Only `/usr/bin/tccutil reset Accessibility io.github.filippohl785.CodeFillForICloud`, once, when its own signature changed (see below). It never touches other apps' permissions. |
 | **Network** | None. The app contains no networking code and never connects anywhere. |
 | **Screen** | No screenshots, no screen recording, no OCR. It does not need or ask for Screen Recording. |
 | **Clipboard** | Never read or written. |
