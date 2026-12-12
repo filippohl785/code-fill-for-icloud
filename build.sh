@@ -31,6 +31,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 if [ -n "${VERSION:-}" ]; then
     [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Invalid VERSION: $VERSION" >&2; exit 1; }
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP/Contents/Info.plist"
 fi
 
 slices=()

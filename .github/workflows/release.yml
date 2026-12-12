@@ -10,6 +10,8 @@ name: Release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  # Manual dry run: builds, signs and tests, but publishes nothing.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -50,7 +52,9 @@ jobs:
         env:
           CODESIGN_IDENTITY: Code Fill for iCloud Signing
           REQUIRE_SIGNING: "1"
-        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          ./build.sh
 
       - name: Remove signing keychain
         if: always()
@@ -60,6 +64,7 @@ jobs:
         run: scripts/test.sh
 
       - name: Package
+        if: github.ref_type == 'tag'
         run: |
           ZIP="Code-Fill-for-iCloud-${GITHUB_REF_NAME}.zip"
           ditto -c -k --keepParent "build/Code Fill for iCloud.app" "$ZIP"
@@ -67,11 +72,13 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Attest build provenance
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: Code-Fill-for-iCloud-*.zip
 
       - name: Publish release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
