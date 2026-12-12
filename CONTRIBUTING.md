@@ -75,5 +75,6 @@ git tag v1.1.0 && git push origin v1.1.0
 
 The release workflow signs with the project certificate from the `SIGNING_P12_BASE64` and
 `SIGNING_P12_PASSWORD` repository secrets and fails if the result isn't signed with it
-(`REQUIRE_SIGNING=1`). The maintainer's local copy of the certificate lives in a dedicated
-keychain in `~/.config/code-fill-for-icloud/signing`, which `build.sh` uses automatically.
+(`REQUIRE_SIGNING=1`). The private key is kept only in those secrets and
+in an offline backup, so releases are signed only by the workflow. (If a dedicated keychain exists in
+`~/.config/code-fill-for-icloud/signing`, `build.sh` signs with it; normally it doesn't.)
