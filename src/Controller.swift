@@ -78,6 +78,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             name: NSNotification.Name("com.apple.accessibility.api"), object: nil)
 
         statusMenu = StatusMenu(controller: self)
+        Updater.shared.schedule()
 
         if isTrusted {
             rememberTrustedSignature()

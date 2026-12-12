@@ -45,6 +45,9 @@ enum DefaultsKey {
     static let trustedSignature = "trustedSignature"
     /// Signature for which a stale permission entry was already removed.
     static let resetForSignature = "resetForSignature"
+    static let updateChecksDisabled = "updateChecksDisabled"
+    /// Newest version the user was already told about (asked once per version).
+    static let announcedVersion = "announcedVersion"
 }
 
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"

@@ -34,6 +34,19 @@ if [ "$r" = "code XXXXXX and XXXXXX, order 1234567" ]; then echo "ok    redactio
 sig=$(codesign -dv "$B" 2>&1)
 if [[ "$sig" == *"flags="*"runtime"* ]]; then echo "ok    hardened runtime"; else echo "FAIL  hardened runtime missing"; fail=1; fi
 
+for c in "1.0.1 1.0.0 >" "1.0 1.0.0 =" "1.2.0 1.10.0 <" "2.0.0 1.9.9 >"; do
+    set -- $c; r=$("$B" --compare-versions "$1" "$2")
+    if [ "$r" = "$3" ]; then echo "ok    version $1 $3 $2"; else echo "FAIL  version $1 vs $2: got $r"; fail=1; fi
+done
+APP="$(dirname "$(dirname "$(dirname "$B")")")"
+if [[ "$("$B" --signature)" == *cdhash* ]]; then
+    if ! "$B" --verify-update "$APP" >/dev/null; then echo "ok    updater rejects a build not signed by the project"
+    else echo "FAIL  updater accepted an ad-hoc build"; fail=1; fi
+else
+    if "$B" --verify-update "$APP" >/dev/null; then echo "ok    updater accepts the officially signed build"
+    else echo "FAIL  updater rejected the official build"; fail=1; fi
+fi
+
 own=$("$B" --signature)
 if [[ "$own" == *"cdhash"* ]]; then
     echo "note  ad-hoc signed: macOS will ask for the permission again after each build"

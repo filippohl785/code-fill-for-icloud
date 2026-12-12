@@ -60,6 +60,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if !controller.isTrusted {
             menu.addItem(action(L("Grant Accessibility Permission…", "Povolit Zpřístupnění…"), #selector(grant)))
         }
+        let updater = Updater.shared
+        if let r = updater.available {
+            let up = action(updater.busy ? L("Updating…", "Aktualizuji…")
+                                         : L("Update to Version \(r.version)…", "Aktualizovat na verzi \(r.version)…"),
+                            #selector(installUpdate))
+            up.isEnabled = !updater.busy
+            menu.addItem(up)
+        }
 
         menu.addItem(.separator())
         let auto = action(L("Fill In Code Automatically", "Vyplňovat kód automaticky"), #selector(toggleAuto))
@@ -69,6 +77,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let login = action(L("Open at Login", "Spouštět po přihlášení"), #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
+
+        menu.addItem(.separator())
+        let check = action(L("Check for Updates…", "Zkontrolovat aktualizace…"), #selector(checkUpdates))
+        check.isEnabled = !updater.busy
+        menu.addItem(check)
+        let autoCheck = action(L("Check for Updates Automatically", "Kontrolovat aktualizace automaticky"),
+                               #selector(toggleUpdateChecks))
+        autoCheck.state = updater.automaticChecks ? .on : .off
+        menu.addItem(autoCheck)
 
         menu.addItem(.separator())
         menu.addItem(action(L("How It Works…", "Jak to funguje…"), #selector(showHelp)))
@@ -95,6 +112,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func grant() { controller.requestAccessibility() }
     @objc private func toggleAuto() { controller.autoFillEnabled.toggle() }
     @objc private func showHelp() { Onboarding.shared.show() }
+    @MainActor @objc private func checkUpdates() { Task { await Updater.shared.check(userInitiated: true) } }
+    @MainActor @objc private func toggleUpdateChecks() { Updater.shared.automaticChecks.toggle() }
+    @MainActor @objc private func installUpdate() {
+        guard let r = Updater.shared.available else { return }
+        Updater.shared.offer(r)
+    }
     @objc private func openRepo() { NSWorkspace.shared.open(repoURL) }
 
     @objc private func showLog() {

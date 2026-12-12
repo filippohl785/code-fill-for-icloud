@@ -17,8 +17,11 @@ Firefox” card. Every browser restart, you copy the code by hand.
 extension popup within a fraction of a second.
 
 - ⚡ **Automatic.** The card appears, the code is filled in. Manual fallback: **⌃⌥⌘C**.
-- 🔒 **Private.** No network, no screenshots, no clipboard. It reads only Apple's own card and
-  never stores or logs a code.
+- 🔒 **Private.** No screenshots, no clipboard, no tracking. It reads only Apple's own card and
+  never stores or logs a code. The only connection is a daily update check with GitHub, which you
+  can turn off.
+- 🔄 **Updates in one click.** When a new version is out, Code Fill offers it and installs it
+  itself, after checking it's signed by this project.
 - 🪶 **Light.** No polling: it only reacts to system events. When idle it uses 0 % CPU and about
   9 MB of RAM.
 - 🛡️ **Safe by design.** It reads only Apple-signed processes, can only type six digits and only
@@ -41,10 +44,12 @@ extension popup within a fraction of a second.
 
 ## Install
 
-1. Download **Code-Fill-for-iCloud-….zip** from the
+1. Download **Code-Fill-for-iCloud-….dmg** from the
    [latest release](https://github.com/filippohl785/code-fill-for-icloud/releases/latest).
-2. Open the zip and drag **Code Fill for iCloud.app** into your **Applications** folder.
-3. *(Optional)* Verify the download. See [Verifying a download](SECURITY.md#verifying-a-download).
+2. Open it. In the window that appears, drag **Code Fill for iCloud** onto the **Applications**
+   folder next to it.
+3. Eject the disk image (the ⏏ button next to it in Finder's sidebar).
+4. *(Optional)* Verify the download. See [Verifying a download](SECURITY.md#verifying-a-download).
 
 ## First launch
 
@@ -86,7 +91,10 @@ Click the cloud icon in the menu bar:
 | Grant Accessibility Permission… | Only shown while the permission is missing. Asks for it and opens System Settings. |
 | Fill In Code Automatically | Turn automatic filling on or off. The hotkey keeps working. |
 | Manual fill: ⌃⌥⌘C | Reminder of the hotkey |
+| Update to Version …… | Only shown when a newer version is available. Installs it. |
 | Open at Login | Start the app when you log in (on by default) |
+| Check for Updates… | Checks GitHub for a newer version right now |
+| Check for Updates Automatically | Check once a day (on by default) |
 | How It Works… | Opens the welcome window again |
 | Show Log | Opens the log (it never contains codes) |
 | Project on GitHub | Opens this page |
@@ -97,12 +105,20 @@ cloud means automatic filling is paused.
 
 ## Updating
 
-1. Menu bar icon → **Quit Code Fill for iCloud**.
-2. Replace the app in Applications with the new version and open it. Confirm **Open Anyway** again
-   if macOS asks.
+Code Fill checks GitHub once a day. When a new version is out, it asks you:
 
-That's it. Every release is signed with the same project certificate, so macOS **keeps the
-Accessibility permission** across updates.
+- **Update** downloads the new version, checks that it is signed by this project and not damaged,
+  replaces the app and restarts it. Nothing else to do: no download to open, no **Open Anyway**,
+  and the Accessibility permission stays on.
+- **Later** reminds you via the menu: **Update to Version …**.
+- **What's New** opens the release notes.
+
+You can also choose **Check for Updates…** in the menu at any time, or turn the daily check off.
+Every release is signed with the same project certificate, so macOS **keeps the Accessibility
+permission** across updates.
+
+> Version 1.0.0 doesn't have the updater yet. To get to a newer version from it, quit Code Fill,
+> install the new version from its disk image as above (replace the old app) and open it.
 
 If the signature ever changes (for example when you switch between a downloaded release and an
 app you built yourself), Code Fill removes the old, no-longer-valid permission entry itself and
@@ -131,8 +147,11 @@ No. It never reads Firefox or the extension. It reads only the text of Apple's v
 and uses only the 6-digit number from it.
 
 **Does it send anything anywhere?**
-No. The app has no network code at all. You can check the source yourself: about 1,000 lines of
-Swift in [`src/`](src).
+Nothing about you. Its only connection is the update check: once a day it asks GitHub for the
+latest release, a standard web request with no account, cookies or personal data, and downloads
+the new version only when you click **Update**. Turn off **Check for Updates Automatically** and
+it never connects anywhere. You can check the source yourself: about 1,400 lines of Swift in
+[`src/`](src).
 
 **Why does macOS say it can't verify the developer?**
 Notarization requires a paid Apple Developer membership. The app is free, so it's signed with the
@@ -154,7 +173,7 @@ work, please [report it](#troubleshooting).
 | Accessibility is switched on, but the app says it's missing | The entry belongs to a differently signed copy of the app. Remove the entry with **−**, then choose **Grant Accessibility Permission…** in the Code Fill menu (or **Open Accessibility Settings** in its window) and switch the new entry on. |
 | The code wasn't filled in automatically | Press **⌃⌥⌘C**. Then check **Show Log**: a line like `auto: card visible but not filled — …` says why. |
 | The hotkey only beeps | The log says why: Firefox wasn't in front, or no card with a code was on screen. |
-| “Move Code Fill for iCloud to the Applications folder first” | You opened it from Downloads or the zip. Move the app to Applications and open it from there. |
+| “Move Code Fill for iCloud to the Applications folder first” | You opened it straight from the disk image or Downloads. Drag it to Applications and open it from there. |
 | No cloud icon in the menu bar | The app isn't running (open it from Applications), or the menu bar is full. Try hiding other icons. |
 
 Still stuck? [Open an issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
@@ -175,7 +194,8 @@ In short:
 - **Reads:** only windows of processes signed by Apple, and from them only the verification card.
 - **Types:** at most six digits, only while Firefox is in front.
 - **Stores:** a few settings and a log without codes.
-- **Never:** network, screenshots, clipboard, passwords.
+- **Connects:** only to GitHub, to check for updates (once a day, can be turned off).
+- **Never:** screenshots, clipboard, passwords, tracking.
 - **Protected:** fake cards from non-Apple apps are rejected, and the hardened runtime blocks code
   injection.
 

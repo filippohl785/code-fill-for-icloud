@@ -68,8 +68,8 @@ final class Onboarding: NSObject, NSWindowDelegate {
                   Switched on but it still says it's missing? Remove it with −, then click the button again.
 
             After that it works on its own. Manual fallback: ⌃⌥⌘C.
-            Code Fill lives in the menu bar (cloud icon). Everything stays on your Mac — no network, \
-            no screenshots, and it reads nothing but the card.
+            Code Fill lives in the menu bar (cloud icon). It reads nothing but the card, takes no screenshots \
+            and only contacts GitHub once a day to check for updates.
             """, """
             Když rozšíření Hesla na iCloudu chce 6místný ověřovací kód, Code Fill ho přečte \
             z kartičky macOS a napíše za tebe do popupu rozšíření.
@@ -80,8 +80,8 @@ final class Onboarding: NSObject, NSWindowDelegate {
                   Je zapnutý, a přesto hlásí, že chybí? Odeber ho tlačítkem − a klikni na tlačítko znovu.
 
             Pak už funguje sám. Ruční záloha: ⌃⌥⌘C.
-            Code Fill najdeš v menu baru (ikona mraku). Všechno zůstává na tvém Macu — žádná síť, \
-            žádné screenshoty a nečte nic jiného než kartičku.
+            Code Fill najdeš v menu baru (ikona mraku). Nečte nic jiného než kartičku, nedělá screenshoty \
+            a jednou denně se jen zeptá GitHubu na aktualizace.
             """)
         if Controller.shared.isTranslocated {
             body = L("⚠️ Move Code Fill for iCloud to the Applications folder first, then open it again.\n\n",

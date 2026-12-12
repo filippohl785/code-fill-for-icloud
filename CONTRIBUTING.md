@@ -35,9 +35,12 @@ you just switch the new one on. `CodeFill --signature` prints the signature macO
 | `src/Onboarding.swift` | welcome and permission window |
 | `src/Security.swift` | Apple-signature check, code redaction, log sanitizing |
 | `src/Artwork.swift` | menu bar icon |
+| `src/Updater.swift` | update check, verified download and in-place install |
 | `src/Support.swift` | settings, localization (`L("English", "Czech")`), log |
 | `scripts/make-icon.swift` | regenerates `Resources/AppIcon.icns` and `docs/icon.png` |
-| `scripts/test.sh` | tests for code matching, redaction and signing |
+| `scripts/test.sh` | tests for code matching, redaction, versions and signing |
+| `scripts/make-dmg.sh` | builds the installer disk image (`dmg-settings.py`, pinned `dmg-requirements.txt`) |
+| `scripts/make-dmg-background.swift` | regenerates `Resources/dmg-background.tiff` |
 
 ### Diagnostics
 
@@ -54,7 +57,8 @@ printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | "$B" --match --known
 Please keep these in pull requests:
 
 - **No polling, no timers that run while idle.** Only react to system events.
-- **No network, no screenshots, no clipboard.** It reads nothing but the card.
+- **No screenshots, no clipboard, no new network access.** It reads nothing but the card. The
+  only connection is the update check in `src/Updater.swift`; keep it that way.
 - **Read only Apple-signed processes** (`isAppleSigned`). Never query Firefox through Accessibility.
 - **Never log the code.**
 - **Never type unless Firefox is in front.** Auto-fill types only into the small popup window.

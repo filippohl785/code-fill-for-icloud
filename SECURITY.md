@@ -22,7 +22,7 @@ Only the latest release is supported with security fixes.
 | **Types** | At most six digits, as numeric-keypad keys, and only while Firefox is the front app. With automatic fill, only into Firefox's small popup window. |
 | **Stores** | A few settings: auto-fill on/off, a first-run flag, its own code signature (to notice when the permission entry no longer applies), and the card process ID if one is ever learned. Plus a log of events that **never contains codes**. Nothing else is written. |
 | **Runs** | Only `/usr/bin/tccutil reset Accessibility io.github.filippohl785.CodeFillForICloud`, once, when its own signature changed (see below). It never touches other apps' permissions. |
-| **Network** | None. The app contains no networking code and never connects anywhere. |
+| **Network** | Only the update check: once a day (and when you choose *Check for Updates…*) it requests `api.github.com/repos/filippohl785/code-fill-for-icloud/releases/latest`, without an account, cookies or any data about you. It downloads a release only when you click **Update**, and only from this repository's release page. Turn off *Check for Updates Automatically* and it never connects anywhere. |
 | **Screen** | No screenshots, no screen recording, no OCR. It does not need or ask for Screen Recording. |
 | **Clipboard** | Never read or written. |
 
@@ -48,6 +48,21 @@ Only the latest release is supported with security fixes.
 - **No idle activity.** No polling or background timers. The app only reacts to system events
   (hotkey, window events of the Passwords helper, app launches and exits).
 
+## How updates are protected
+
+An update is installed only after the user clicks **Update**, and only if all of these hold:
+
+- it comes from this repository's GitHub release (HTTPS, `github.com/filippohl785/code-fill-for-icloud/releases/download/…`);
+- its SHA-256 matches the release's `SHA256SUMS.txt`;
+- it is this app (same bundle ID) with the advertised version number;
+- its code signature is valid and made with **the project certificate**, checked against the
+  certificate's fingerprint built into the app. A file planted in the release, or a hijacked
+  download, can't pass this without the private key.
+
+The new version replaces the old one in place. Downloads made by the app itself aren't quarantined,
+so there is no **Open Anyway** step, and because the signature is the same, the Accessibility
+permission carries over. If the app's folder isn't writable, the release page opens instead.
+
 ## Verifying a download
 
 Every release is built by GitHub Actions from this repository's source, with actions pinned to
@@ -56,11 +71,11 @@ attestation**.
 
 ```
 shasum -a 256 -c SHA256SUMS.txt
-gh attestation verify Code-Fill-for-iCloud-v1.0.0.zip --repo filippohl785/code-fill-for-icloud
+gh attestation verify Code-Fill-for-iCloud-v1.1.0.dmg --repo filippohl785/code-fill-for-icloud
 ```
 
-The first command checks that the zip wasn't corrupted or swapped. The second (needs the
-[GitHub CLI](https://cli.github.com)) proves that the zip was built by this repository's release
+The first command checks that the files weren't corrupted or swapped. The second (needs the
+[GitHub CLI](https://cli.github.com)) proves that the disk image was built by this repository's release
 workflow, not uploaded by hand.
 
 You can also build the app yourself from source. See the README.
@@ -68,8 +83,9 @@ You can also build the app yourself from source. See the README.
 ## Why macOS warns about the app
 
 Releases are signed with the project's own certificate rather than a paid Apple Developer ID, so
-they aren't notarized, and macOS asks you to confirm each downloaded version once (**Open Anyway**). That is expected for free open-source apps
-and doesn't affect the protections above. If you prefer, build it from source: an app you build
+they aren't notarized, and macOS asks you to confirm the app once after downloading it
+(**Open Anyway**). Updates installed by the app itself don't need this. That is expected for free
+open-source apps and doesn't affect the protections above. If you prefer, build it from source: an app you build
 yourself isn't quarantined.
 
 ## How the Accessibility permission carries over

@@ -67,26 +67,31 @@ jobs:
       - name: Test
         run: scripts/test.sh
 
+      # The disk image is for first installs (drag to Applications); the zip
+      # is what the app's built-in updater downloads.
       - name: Package
-        if: github.ref_type == 'tag'
         run: |
-          ZIP="Code-Fill-for-iCloud-${GITHUB_REF_NAME}.zip"
-          ditto -c -k --keepParent "build/Code Fill for iCloud.app" "$ZIP"
-          shasum -a 256 "$ZIP" > SHA256SUMS.txt
+          NAME="Code-Fill-for-iCloud-${GITHUB_REF_NAME}"
+          [ "$GITHUB_REF_TYPE" = tag ] || NAME="Code-Fill-for-iCloud-dry-run"
+          ditto -c -k --keepParent "build/Code Fill for iCloud.app" "$NAME.zip"
+          scripts/make-dmg.sh "$NAME.dmg"
+          shasum -a 256 "$NAME.dmg" "$NAME.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Attest build provenance
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: Code-Fill-for-iCloud-*.zip
+          subject-path: |
+            Code-Fill-for-iCloud-*.dmg
+            Code-Fill-for-iCloud-*.zip
 
       - name: Publish release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Code-Fill-for-iCloud-*.zip SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" Code-Fill-for-iCloud-*.dmg Code-Fill-for-iCloud-*.zip SHA256SUMS.txt \
             --verify-tag \
             --title "Code Fill for iCloud ${GITHUB_REF_NAME}" \
             --notes-file .github/release-notes.md

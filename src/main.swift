@@ -6,6 +6,8 @@
 //   CodeFill --dump      print window texts of Apple-signed processes (codes redacted)
 //   CodeFill --match     texts of one window on stdin → code (tests the matching)
 //   CodeFill --signature print the code signature macOS ties the permission to
+//   CodeFill --verify-update <app>   is this app an officially signed release?
+//   CodeFill --update    check GitHub and install a newer release in place (no restart)
 
 import AppKit
 
@@ -19,6 +21,40 @@ if args.contains("--redact") {
 if args.contains("--signature") {
     print(ownSignature() ?? "unsigned")
     exit(0)
+}
+
+if let i = args.firstIndex(of: "--verify-update"), i + 1 < args.count {
+    let ok = isOfficialApp(at: URL(fileURLWithPath: args[i + 1]))
+    print(ok ? "official" : "not official")
+    exit(ok ? 0 : 3)
+}
+
+if let i = args.firstIndex(of: "--compare-versions"), i + 2 < args.count {
+    switch compareVersions(args[i + 1], args[i + 2]) {
+    case .orderedAscending: print("<")
+    case .orderedSame: print("=")
+    case .orderedDescending: print(">")
+    }
+    exit(0)
+}
+
+if args.contains("--update") {
+    Task {
+        do {
+            let r = try await fetchLatestRelease()
+            print("installed \(appVersion), latest \(r.version)")
+            guard compareVersions(r.version, appVersion) == .orderedDescending else { print("up to date"); exit(0) }
+            guard let target = await Updater.shared.installTarget else { print("app folder not writable"); exit(4) }
+            let app = try await downloadVerifiedApp(r, replacing: target)
+            _ = try FileManager.default.replaceItemAt(target, withItemAt: app)
+            print("updated \(target.path) to \(r.version)")
+            exit(0)
+        } catch {
+            print("update failed: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
+    dispatchMain()
 }
 
 if args.contains("--match") {

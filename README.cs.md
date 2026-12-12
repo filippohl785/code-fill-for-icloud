@@ -17,8 +17,11 @@ každém restartu prohlížeče ho přepisuješ ručně.
 sekundy napsaný v popupu rozšíření.
 
 - ⚡ **Automaticky.** Kartička se objeví a kód je vyplněný. Ruční záloha: **⌃⌥⌘C**.
-- 🔒 **Soukromě.** Žádná síť, žádné screenshoty, žádná schránka. Čte jen kartičku od Applu a kód
-  nikam neukládá ani nezapisuje do logu.
+- 🔒 **Soukromě.** Žádné screenshoty, žádná schránka, žádné sledování. Čte jen kartičku od Applu
+  a kód nikam neukládá ani nezapisuje do logu. Jediné spojení je denní kontrola aktualizací na
+  GitHubu a dá se vypnout.
+- 🔄 **Aktualizace jedním klikem.** Když vyjde nová verze, Code Fill ji nabídne a sám ji
+  nainstaluje. Předtím ověří, že je podepsaná tímto projektem.
 - 🪶 **Nenáročně.** Nic se v něm neopakuje ve smyčce, jen reaguje na systémové události. V klidu
   bere 0 % CPU a zhruba 9 MB paměti.
 - 🛡️ **Bezpečně.** Čte jen procesy podepsané Applem, umí napsat jen šest číslic a jen do Firefoxu
@@ -27,10 +30,12 @@ sekundy napsaný v popupu rozšíření.
 
 ## Instalace
 
-1. Stáhni **Code-Fill-for-iCloud-….zip** z
+1. Stáhni **Code-Fill-for-iCloud-….dmg** z
    [nejnovějšího vydání](https://github.com/filippohl785/code-fill-for-icloud/releases/latest).
-2. Otevři ZIP a přetáhni **Code Fill for iCloud.app** do složky **Aplikace**.
-3. *(Volitelně)* ověř stažený soubor podle [SECURITY.md](SECURITY.md#verifying-a-download).
+2. Otevři ho. V okně, které se objeví, přetáhni **Code Fill for iCloud** na složku **Aplikace**
+   vedle něj.
+3. Vysuň disk (tlačítko ⏏ vedle něj v postranním panelu Finderu).
+4. *(Volitelně)* ověř stažený soubor podle [SECURITY.md](SECURITY.md#verifying-a-download).
 
 ## První spuštění
 
@@ -72,7 +77,10 @@ Klikni na ikonu mraku v menu baru:
 | Povolit Zpřístupnění… | Jen když oprávnění chybí. Požádá o něj a otevře Nastavení systému. |
 | Vyplňovat kód automaticky | Zapne nebo vypne automatiku. Zkratka funguje dál. |
 | Ruční vyplnění: ⌃⌥⌘C | Připomínka zkratky |
+| Aktualizovat na verzi …… | Jen když je dostupná novější verze. Nainstaluje ji. |
 | Spouštět po přihlášení | Spouštění po přihlášení (ve výchozím stavu zapnuto) |
+| Zkontrolovat aktualizace… | Hned zkontroluje na GitHubu, jestli je novější verze |
+| Kontrolovat aktualizace automaticky | Kontrola jednou denně (ve výchozím stavu zapnuto) |
 | Jak to funguje… | Znovu otevře uvítací okno |
 | Zobrazit log | Otevře log (nikdy neobsahuje kódy) |
 | Projekt na GitHubu | Otevře tuto stránku |
@@ -83,12 +91,20 @@ Varovný trojúhelník místo mraku znamená, že chybí oprávnění Zpřístup
 
 ## Aktualizace
 
-1. Ikona v menu baru → **Ukončit Code Fill for iCloud**.
-2. Nahraď aplikaci ve složce Aplikace novou verzí a otevři ji. Když se macOS zeptá, znovu potvrď
-   **Přesto otevřít**.
+Code Fill jednou denně zkontroluje GitHub. Když vyjde nová verze, zeptá se:
 
-To je vše. Každé vydání je podepsané stejným certifikátem projektu, takže macOS **oprávnění
-Zpřístupnění při aktualizaci zachová**.
+- **Aktualizovat** stáhne novou verzi, ověří, že je podepsaná tímto projektem a není poškozená,
+  nahradí aplikaci a znovu ji spustí. Nic dalšího nemusíš dělat: žádné otevírání stažených
+  souborů, žádné **Přesto otevřít** a oprávnění Zpřístupnění zůstane zapnuté.
+- **Později** ti ji připomene v menu: **Aktualizovat na verzi …**.
+- **Co je nového** otevře poznámky k vydání.
+
+Kdykoliv můžeš v menu zvolit **Zkontrolovat aktualizace…**, nebo denní kontrolu vypnout. Každé
+vydání je podepsané stejným certifikátem projektu, takže macOS **oprávnění Zpřístupnění při
+aktualizaci zachová**.
+
+> Verze 1.0.0 aktualizace ještě neumí. Z ní na novější verzi přejdeš tak, že Code Fill ukončíš,
+> nainstaluješ novou verzi z DMG jako výše (nahradíš starou aplikaci) a otevřeš ji.
 
 Kdyby se podpis někdy změnil (třeba když přejdeš mezi staženým vydáním a aplikací, kterou si
 sestavíš sám), Code Fill starou neplatnou položku oprávnění sám odstraní a zeptá se znovu. V Nastavení
@@ -117,8 +133,10 @@ Ne. Nikdy nečte Firefox ani rozšíření. Čte jen text ověřovací kartičky
 6místné číslo.
 
 **Posílá něco někam?**
-Ne. Aplikace nemá žádný síťový kód. Můžeš si to ověřit sám: zhruba 1 000 řádků ve Swiftu ve složce
-[`src/`](src).
+Nic o tobě. Jediné spojení je kontrola aktualizací: jednou denně se zeptá GitHubu na nejnovější
+vydání. Je to běžný webový požadavek bez účtu, cookies a osobních údajů. Novou verzi stáhne, jen
+když klikneš na **Aktualizovat**. Když vypneš **Kontrolovat aktualizace automaticky**, nespojuje se
+nikam. Můžeš si to ověřit sám: zhruba 1 400 řádků ve Swiftu ve složce [`src/`](src).
 
 **Proč macOS píše, že nemůže ověřit vývojáře?**
 Notarizace vyžaduje placené členství v Apple Developer Programu. Aplikace je zdarma, proto je
@@ -134,7 +152,7 @@ Každé vydání se ale veřejně sestavuje přes GitHub Actions, takže stažen
 | Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří k jinak podepsané kopii aplikace. Odeber ji tlačítkem **−**, pak v menu Code Fill zvol **Povolit Zpřístupnění…** (nebo v jeho okně **Otevřít nastavení Zpřístupnění**) a novou položku zapni. |
 | Kód se nevyplnil automaticky | Zmáčkni **⌃⌥⌘C**. Pak se podívej do **Zobrazit log**: řádek `auto: card visible but not filled — …` říká proč. |
 | Zkratka jen pípne | Důvod je v logu: Firefox nebyl vepředu, nebo na obrazovce nebyla kartička s kódem. |
-| „Nejdřív přesuň Code Fill for iCloud do složky Aplikace“ | Otevřel jsi ho ze Stažených souborů nebo přímo ze ZIPu. Přesuň aplikaci do Aplikací a otevři ji odtud. |
+| „Nejdřív přesuň Code Fill for iCloud do složky Aplikace“ | Otevřel jsi ho přímo z disku DMG nebo ze Stažených souborů. Přetáhni ho do Aplikací a otevři odtud. |
 | V menu baru není ikona mraku | Aplikace neběží (otevři ji ze složky Aplikace), nebo je menu bar plný. Zkus skrýt jiné ikony. |
 
 Nevíš si rady? [Založ issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
@@ -145,7 +163,8 @@ a přilož řádky z logu.
 - **Čte:** jen okna procesů podepsaných Applem a z nich jen ověřovací kartičku.
 - **Píše:** nejvýš šest číslic, a jen když je vepředu Firefox.
 - **Ukládá:** pár nastavení a log bez kódů.
-- **Nikdy:** síť, screenshoty, schránka, hesla.
+- **Připojuje se:** jen ke GitHubu kvůli aktualizacím (jednou denně, dá se vypnout).
+- **Nikdy:** screenshoty, schránka, hesla, sledování.
 - **Chrání:** falešné kartičky z aplikací, které nepodepsal Apple, odmítne a hardened runtime brání
   vložení cizího kódu.
 
