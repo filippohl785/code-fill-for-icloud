@@ -34,7 +34,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let warn = !controller.isTrusted
         item.button?.image = warn
             ? symbol(["exclamationmark.triangle.fill"])
-            : symbol(["key.horizontal.fill", "key.fill"])
+            : menuBarIcon()
         item.button?.appearsDisabled = !warn && !controller.autoFillEnabled
         item.button?.toolTip = "CodeFill — \(statusText)"
     }

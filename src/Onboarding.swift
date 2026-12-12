@@ -69,7 +69,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
                   Already listed (e.g. after an update)? Remove it with − and add it again with +.
 
             After that it works on its own. Manual fallback: ⌃⌥⌘C.
-            CodeFill lives in the menu bar (key icon). Everything stays on your Mac — no network, \
+            CodeFill lives in the menu bar (cloud icon). Everything stays on your Mac — no network, \
             no screenshots, and it reads nothing but the card.
             """, """
             Když rozšíření Hesla na iCloudu chce 6místný ověřovací kód, CodeFill ho přečte \
@@ -81,7 +81,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
                   Už tam je (např. po aktualizaci)? Odeber ho tlačítkem − a přidej znovu přes +.
 
             Pak už funguje sám. Ruční záloha: ⌃⌥⌘C.
-            CodeFill najdeš v menu baru (ikona klíče). Všechno zůstává na tvém Macu — žádná síť, \
+            CodeFill najdeš v menu baru (ikona mraku). Všechno zůstává na tvém Macu — žádná síť, \
             žádné screenshoty a nečte nic jiného než kartičku.
             """)
         if Controller.shared.isTranslocated {

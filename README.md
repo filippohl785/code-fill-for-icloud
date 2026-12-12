@@ -30,7 +30,7 @@ the extension popup for you, automatically.
    CodeFill, then confirm.
 5. In the CodeFill window, click **Open Accessibility Settings** and turn on **CodeFill**.
 
-CodeFill now lives in the menu bar (key icon) and starts at login. You can turn that off in its
+CodeFill now lives in the menu bar (cloud icon) and starts at login. You can turn that off in its
 menu.
 
 > **Updating:** quit CodeFill from the menu, replace the app, and open it again. macOS treats every

@@ -30,7 +30,7 @@ CodeFill kód z kartičky přečte a sám ho napíše do popupu rozšíření.
    **Přesto otevřít**. Pak to potvrď.
 5. V okně CodeFill klikni na **Otevřít nastavení Zpřístupnění** a zapni **CodeFill**.
 
-CodeFill pak najdeš v menu baru (ikona klíče) a spouští se po přihlášení. To můžeš v jeho menu
+CodeFill pak najdeš v menu baru (ikona mraku) a spouští se po přihlášení. To můžeš v jeho menu
 vypnout.
 
 > **Aktualizace:** ukonči CodeFill z menu, nahraď aplikaci a znovu ji otevři. macOS bere každé
