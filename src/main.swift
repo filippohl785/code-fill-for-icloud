@@ -3,12 +3,17 @@
 //
 // Diagnostics from Terminal (Terminal then needs the Accessibility permission):
 //   CodeFill --find      find the card, print the code and the owning process
-//   CodeFill --dump      print the texts of every on-screen window, per process
+//   CodeFill --dump      print window texts of Apple-signed processes (codes redacted)
 //   CodeFill --match     texts of one window on stdin → code (tests the matching)
 
 import AppKit
 
 let args = CommandLine.arguments
+
+if args.contains("--redact") {
+    while let l = readLine() { print(redactCodes(l)) }
+    exit(0)
+}
 
 if args.contains("--match") {
     var lines: [String] = []
@@ -23,9 +28,8 @@ if args.contains("--dump") || args.contains("--find") {
         FileHandle.standardError.write("Terminal needs the Accessibility permission.\n".data(using: .utf8)!)
         exit(5)
     }
-    let owners: Set<String> = [knownCardOwner]
-    if args.contains("--dump") { _ = findCard(in: onScreenPids(), cardOwners: owners, dump: true); exit(0) }
-    guard let card = findCard(in: onScreenPids(), cardOwners: owners) else { print("card not found"); exit(2) }
+    if args.contains("--dump") { _ = findCard(in: onScreenPids(), dump: true); exit(0) }
+    guard let card = findCard(in: onScreenPids()) else { print("card not found"); exit(2) }
     let app = NSRunningApplication(processIdentifier: card.pid)
     print("\(card.code)  ← pid \(card.pid) \(app?.localizedName ?? "?") [\(app.flatMap(identity) ?? "?")]")
     exit(0)

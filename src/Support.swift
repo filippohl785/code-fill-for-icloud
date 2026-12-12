@@ -10,8 +10,9 @@ let repoURL = URL(string: "https://github.com/filippohl785/code-fill-for-icloud"
 /// Firefox starts it itself as the native messaging host of the extension.
 let knownCardOwner = "com.apple.PasswordManagerBrowserExtensionHelper"
 
-/// Outside the known card process, a window only counts as the card if it
-/// mentions Firefox and one of these words (any supported UI language).
+/// Outside the built-in card process (e.g. if Apple renames the helper and the
+/// hotkey finds the card elsewhere), a window only counts as the card if it
+/// mentions Firefox and one of these words.
 let anchorWords = ["autofill", "password", "heslo", "hesla", "hesel", "vyplň",
                    "verification", "ověř", "kód", "code"]
 /// The card is a small dialog. Windows with more texts (chat, mail, web page)
@@ -58,7 +59,7 @@ let logURL = FileManager.default.homeDirectoryForCurrentUser
 let interactive = isatty(STDERR_FILENO) != 0
 
 func log(_ message: String) {
-    let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(sanitizeForLog(message))\n"
     if interactive { FileHandle.standardError.write(line.data(using: .utf8)!) }
     if let h = try? FileHandle(forWritingTo: logURL) {
         h.seekToEndOfFile()

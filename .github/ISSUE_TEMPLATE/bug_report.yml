@@ -1,0 +1,55 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problem?** Don't post it here. Use
+        *Security → Report a vulnerability* instead.
+
+        ⚠️ **Never post a verification code.** Replace any 6-digit code with `XXXXXX`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and language
+      placeholder: "macOS 15.2, Czech"
+    validations:
+      required: true
+  - type: input
+    id: firefox
+    attributes:
+      label: Firefox version
+      placeholder: "134.0"
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Code Fill for iCloud version
+      description: Shown at the top of the menu bar menu.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Menu bar icon → Show Log. Paste the lines from around the problem (the log never contains codes).
+      render: text
+  - type: textarea
+    id: dump
+    attributes:
+      label: Diagnostic output (if the card isn't recognized)
+      description: |
+        With the card on screen, run in Terminal:
+        `"$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill" --dump`
+        It lists only Apple processes and hides codes automatically. Please double-check before posting.
+      render: text

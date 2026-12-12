@@ -10,6 +10,10 @@
 
 That's it. The code fills in automatically; ⌃⌥⌘C is the manual fallback.
 
+**Verify the download** (optional): `shasum -a 256 -c SHA256SUMS.txt`, and
+`gh attestation verify Code-Fill-for-iCloud-<version>.zip --repo filippohl785/code-fill-for-icloud`
+proves it was built by this repository's release workflow. See SECURITY.md.
+
 **Updating:** quit Code Fill from its menu bar icon, replace the app, open it again, and grant
 the Accessibility permission again (remove Code Fill with − and add it with +).
 

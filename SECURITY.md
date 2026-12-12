@@ -1,0 +1,85 @@
+# Security
+
+Code Fill for iCloud holds the macOS **Accessibility** permission, which lets an app read other
+apps' windows and send key presses. That is powerful, so the app is built to use as little of it
+as possible. This page explains exactly what it does, what protects you, and how to report a
+problem.
+
+## Reporting a vulnerability
+
+Please **don't open a public issue** for security problems. Use GitHub's private reporting
+instead: **Security → Report a vulnerability** on this repository. You will get a reply as soon
+as possible, and a fix will be released before any details are made public.
+
+Only the latest release is supported with security fixes.
+
+## What the app does, and nothing more
+
+| | |
+|---|---|
+| **Reads** | Only windows of processes **signed by Apple itself** (checked with the code-signing requirement `anchor apple`). Every other app, including Firefox, is skipped without being looked at. |
+| **Uses** | One 6-digit number from the “Enable Password AutoFill for Firefox” card. |
+| **Types** | At most six digits, as numeric-keypad keys, and only while Firefox is the front app. With automatic fill, only into Firefox's small popup window. |
+| **Stores** | Two settings (auto-fill on/off, plus the card process ID if one is ever learned) and a log of events. The log **never contains codes**. Nothing else is written. |
+| **Network** | None. The app contains no networking code and never connects anywhere. |
+| **Screen** | No screenshots, no screen recording, no OCR. It does not need or ask for Screen Recording. |
+| **Clipboard** | Never read or written. |
+
+## Protections
+
+- **Fake cards are rejected.** A malicious app could copy the Passwords helper's name or bundle ID,
+  but it cannot carry Apple's signature. Code Fill checks the signature of the running process
+  before it reads or watches it.
+- **Only digits, only into Firefox.** Even if it were fooled, the app can only ever type six digits
+  (0–9) and never any other keys, commands or text. Before every digit it checks again that
+  Firefox is in front.
+- **No code injection.** The app is signed with the **hardened runtime**. macOS refuses to load
+  foreign libraries into it (for example via `DYLD_INSERT_LIBRARIES`) or to attach debuggers, so
+  other software can't borrow its Accessibility permission.
+- **Strict card matching.** A window only counts as the card if it is small (no more than 60
+  texts), mentions Firefox and contains exactly one 6-digit code. Large windows such as chats,
+  e-mails or web pages are ignored.
+- **Firefox stays untouched.** The app never queries Firefox through Accessibility. The popup check
+  uses only the system window list (owner, size).
+- **Safe diagnostics.** `--dump` lists only Apple-signed processes and replaces anything that looks
+  like a code with `XXXXXX`. Log lines are stripped of control characters, so other apps' names
+  can't forge log entries.
+- **No idle activity.** No polling or background timers. The app only reacts to system events
+  (hotkey, window events of the Passwords helper, app launches and exits).
+
+## Verifying a download
+
+Every release is built by GitHub Actions from this repository's source, with actions pinned to
+exact commits. The release includes a SHA-256 checksum and a signed **build provenance
+attestation**.
+
+```
+shasum -a 256 -c SHA256SUMS.txt
+gh attestation verify Code-Fill-for-iCloud-v1.0.0.zip --repo filippohl785/code-fill-for-icloud
+```
+
+The first command checks that the zip wasn't corrupted or swapped. The second (needs the
+[GitHub CLI](https://cli.github.com)) proves that the zip was built by this repository's release
+workflow, not uploaded by hand.
+
+You can also build the app yourself from source. See the README.
+
+## Why macOS warns about the app
+
+The app is signed ad-hoc rather than with a paid Apple Developer ID, so it isn't notarized, and
+macOS asks you to confirm it once (**Open Anyway**). That is expected for free open-source apps
+and doesn't affect the protections above. If you prefer, build it from source: an app you build
+yourself isn't quarantined.
+
+Because of the ad-hoc signature, macOS treats each new version as a new app. After an update you
+need to grant Accessibility again. This is intentional on macOS's side: a different binary never
+silently inherits the permission.
+
+## Removing the app completely
+
+1. Menu bar icon → **Quit Code Fill for iCloud**.
+2. Delete **Code Fill for iCloud.app**.
+3. System Settings → Privacy & Security → **Accessibility**: remove the entry (−).
+4. System Settings → General → **Login Items**: remove the entry, if it is still listed.
+5. Optionally delete the log `~/Library/Logs/CodeFill.log` and the settings:
+   `defaults delete io.github.filippohl785.CodeFillForICloud`.

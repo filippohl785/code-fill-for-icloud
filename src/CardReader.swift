@@ -101,17 +101,20 @@ func onScreenPids() -> [pid_t] {
     return pids.sorted { !regular($0) && regular($1) }
 }
 
-/// Searches the given processes for the card. `cardOwners` are identities
-/// known to show the card. With `dump`, prints every window's texts instead.
-func findCard(in pids: [pid_t], cardOwners: Set<String>, dump: Bool = false) -> Card? {
+/// Searches the given processes for the card. Only processes signed by Apple
+/// are read at all; every other app's windows are skipped without looking.
+/// Lenient matching (any UI language) applies only to the built-in Passwords
+/// helper. With `dump`, prints the texts of those windows, codes redacted.
+func findCard(in pids: [pid_t], dump: Bool = false) -> Card? {
     for pid in pids {
+        if pid == getpid() { continue }
         let app = NSRunningApplication(processIdentifier: pid)
         let bundle = app?.bundleIdentifier ?? ""
         // The popup lives in Firefox, the code does not. Not querying Firefox
         // also keeps its accessibility engine (and its overhead) switched off.
         if firefoxBundles.contains(bundle) { continue }
-        if pid == getpid() { continue }
-        let known = app.flatMap(identity).map(cardOwners.contains) ?? false
+        guard isAppleSigned(pid) else { continue }
+        let known = app.flatMap(identity) == knownCardOwner
 
         let el = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(el, 0.3) // a hung app must not stall us
@@ -123,7 +126,9 @@ func findCard(in pids: [pid_t], cardOwners: Set<String>, dump: Bool = false) -> 
             if dump {
                 if strings.isEmpty { continue }
                 print("  --- window: \(strings.count) texts")
-                for s in strings.prefix(80) { print("     " + s.replacingOccurrences(of: "\n", with: " ⏎ ")) }
+                for s in strings.prefix(80) {
+                    print("     " + redactCodes(s).replacingOccurrences(of: "\n", with: " ⏎ "))
+                }
                 continue
             }
             if looksLikeCard(strings, knownOwner: known), let code = findCode(in: strings) {

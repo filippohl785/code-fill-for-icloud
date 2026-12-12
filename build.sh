@@ -21,6 +21,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 if [ -n "${VERSION:-}" ]; then
+    [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Invalid VERSION: $VERSION" >&2; exit 1; }
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi
 
@@ -33,10 +34,13 @@ done
 lipo -create "${slices[@]}" -output "$APP/Contents/MacOS/$EXEC"
 rm -f "${slices[@]}"
 
-# Ad-hoc signature (free, no Apple Developer account). macOS ties the
-# Accessibility permission to the signature, so after installing a new build
-# the permission has to be granted again.
-codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"
+# Ad-hoc signature (free, no Apple Developer account) with the hardened
+# runtime: macOS then refuses to inject foreign code (DYLD_INSERT_LIBRARIES,
+# unsigned libraries, debuggers) into a process that holds the Accessibility
+# permission. macOS ties that permission to the signature, so after
+# installing a new build the permission has to be granted again.
+codesign --force --options runtime --sign - --identifier "$BUNDLE_ID" "$APP"
+codesign --verify --strict "$APP"
 echo "Built: $APP ($(lipo -archs "$APP/Contents/MacOS/$EXEC"))"
 
 if [ "${1:-}" = "--install" ]; then

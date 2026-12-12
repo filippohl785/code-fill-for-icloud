@@ -10,7 +10,7 @@ Open an issue and include:
 - the relevant lines from the log: menu bar icon → **Show Log**, or `~/Library/Logs/CodeFill.log`
   (it never contains codes),
 - if the card isn't recognized: the output of `--dump` while the card is on screen (see below).
-  **Replace the 6-digit code with `XXXXXX` before posting.**
+  It hides codes automatically, but please double-check before posting.
 
 ## Development
 
@@ -18,6 +18,7 @@ You need macOS 13+ and the Xcode Command Line Tools. No Xcode project and no dep
 
 ```
 ARCHS=arm64 ./build.sh --install   # fast single-arch build, install, launch
+scripts/test.sh                    # run the tests (CI runs them on every pull request)
 ```
 
 Every new build has a new ad-hoc signature, so macOS asks for the Accessibility permission again.
@@ -31,15 +32,18 @@ Remove Code Fill from the list with **−** and add it again.
 | `src/Keyboard.swift` | Firefox and popup checks, synthetic key presses |
 | `src/StatusMenu.swift` | menu bar icon and menu |
 | `src/Onboarding.swift` | welcome and permission window |
+| `src/Security.swift` | Apple-signature check, code redaction, log sanitizing |
+| `src/Artwork.swift` | menu bar icon |
 | `src/Support.swift` | settings, localization (`L("English", "Czech")`), log |
-| `scripts/make-icon.swift` | regenerates `Resources/AppIcon.icns` |
+| `scripts/make-icon.swift` | regenerates `Resources/AppIcon.icns` and `docs/icon.png` |
+| `scripts/test.sh` | tests for code matching, redaction and signing |
 
 ### Diagnostics
 
 ```
 B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
 "$B" --find     # find the card: code + owning process (Terminal needs Accessibility)
-"$B" --dump     # texts of every on-screen window, per process
+"$B" --dump     # window texts of Apple processes, codes replaced with XXXXXX
 printf 'Enable Password AutoFill for Firefox\n482 917\n' | "$B" --match            # → 482917
 printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | "$B" --match --known-owner
 ```
@@ -49,7 +53,8 @@ printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | "$B" --match --known
 Please keep these in pull requests:
 
 - **No polling, no timers that run while idle.** Only react to system events.
-- **No network, no screenshots.** It reads nothing but the card.
+- **No network, no screenshots, no clipboard.** It reads nothing but the card.
+- **Read only Apple-signed processes** (`isAppleSigned`). Never query Firefox through Accessibility.
 - **Never log the code.**
 - **Never type unless Firefox is in front.** Auto-fill types only into the small popup window.
 

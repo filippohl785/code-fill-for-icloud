@@ -1,108 +1,206 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Code Fill for iCloud icon"></p>
 
-# Code Fill for iCloud
+<h1 align="center">Code Fill for iCloud</h1>
 
-**Stop typing the iCloud Passwords code in Firefox.**
+<p align="center"><b>Stop typing the iCloud Passwords code in Firefox.</b><br>
+A tiny, private macOS menu bar app that fills in the 6-digit verification code for you.</p>
 
-The first time you use the iCloud Passwords
-extension in a Firefox session, it asks for a 6-digit verification code, which macOS shows on a
-separate “Enable Password AutoFill for Firefox” card. Code Fill reads that code and types it into
-the extension popup for you, automatically.
+<p align="center"><i>Česky: <a href="README.cs.md">README.cs.md</a></i></p>
 
-*Česky: [README.cs.md](README.cs.md)*
+---
 
-- **Automatic.** The card appears, the code is filled in. Manual fallback: **⌃⌥⌘C**.
-- **Private.** Everything stays on your Mac: no network access, no screenshots, no OCR. It reads
-  nothing but the card, and the log never contains codes.
-- **Light.** It doesn't poll; it only reacts to system events. When idle it uses 0 % CPU and
-  about 9 MB of RAM.
-- **One permission.** It only needs Accessibility, so it can read the card and type the digits.
-- English and Czech UI. macOS 13 or later, Apple Silicon and Intel.
+The first time you use the **iCloud Passwords** extension in a Firefox session, it locks itself
+and asks for a 6-digit code, which macOS shows on a separate “Enable Password AutoFill for
+Firefox” card. Every browser restart, you copy the code by hand.
+
+**Code Fill for iCloud does it for you.** When the card appears, the code is typed into the
+extension popup within a fraction of a second.
+
+- ⚡ **Automatic.** The card appears, the code is filled in. Manual fallback: **⌃⌥⌘C**.
+- 🔒 **Private.** No network, no screenshots, no clipboard. It reads only Apple's own card and
+  never stores or logs a code.
+- 🪶 **Light.** No polling: it only reacts to system events. When idle it uses 0 % CPU and about
+  9 MB of RAM.
+- 🛡️ **Safe by design.** It reads only Apple-signed processes, can only type six digits and only
+  into Firefox, and its hardened runtime blocks code injection. See [SECURITY.md](SECURITY.md).
+- 🌍 English and Czech UI. macOS 13 Ventura or later, Apple Silicon and Intel.
+
+## Contents
+
+- [Install](#install)
+- [First launch](#first-launch)
+- [Everyday use](#everyday-use)
+- [The menu](#the-menu)
+- [Updating](#updating)
+- [Uninstalling](#uninstalling)
+- [FAQ](#faq)
+- [Troubleshooting](#troubleshooting)
+- [Privacy & security](#privacy--security)
+- [Build from source](#build-from-source)
+- [Contributing](#contributing) · [Related](#related) · [License](#license)
 
 ## Install
 
-1. Download the latest **Code-Fill-for-iCloud-….zip** from
-   [Releases](https://github.com/filippohl785/code-fill-for-icloud/releases/latest) and open it.
-2. Move **Code Fill for iCloud.app** to your **Applications** folder.
-3. Open Code Fill. macOS will say it can't verify the developer, because Code Fill is a free app
-   without a paid Apple certificate. Click **Done**.
-4. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to
-   Code Fill, then confirm.
-5. In the Code Fill window, click **Open Accessibility Settings** and turn on **Code Fill for iCloud**.
+1. Download **Code-Fill-for-iCloud-….zip** from the
+   [latest release](https://github.com/filippohl785/code-fill-for-icloud/releases/latest).
+2. Open the zip and drag **Code Fill for iCloud.app** into your **Applications** folder.
+3. *(Optional)* Verify the download. See [Verifying a download](SECURITY.md#verifying-a-download).
 
-Code Fill now lives in the menu bar (cloud icon) and starts at login. You can turn that off in its
-menu.
+## First launch
 
-> **Updating:** quit Code Fill from the menu, replace the app, and open it again. macOS treats every
-> build as a new app, so you need to grant Accessibility again: remove Code Fill with **−** and add
-> it with **+**.
+macOS protects you from apps that aren't notarized by Apple. Code Fill is free and open source
+and doesn't have a paid Apple certificate, so you confirm it **once**:
 
-## Use
+1. Double-click **Code Fill for iCloud**. macOS says it can't verify the app. Click **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down to *Security* and click
+   **Open Anyway** next to Code Fill for iCloud. Confirm with your password or Touch ID.
+3. The **welcome window** opens. Click **Open Accessibility Settings** and switch on
+   **Code Fill for iCloud**.
+4. The window says *Permission granted* and closes itself. Done!
 
-Click into a login field in Firefox. When the extension popup and the macOS card with the code
-appear, Code Fill types the code into the popup within a fraction of a second. If it ever doesn't,
-press **⌃⌥⌘C**.
+The app now lives in the menu bar as a small **cloud** icon and starts automatically when you log
+in.
 
-The menu bar icon shows the status and the last result, and lets you pause auto-fill, toggle
-start at login, and open the log.
+> **Why Accessibility?** It's the only way for an app to read the code on Apple's card and type it
+> into another app. Code Fill uses it only for that. See [Privacy & security](#privacy--security).
 
-## How it works
+## Everyday use
 
-1. The card is shown by Apple's `PasswordManagerBrowserExtensionHelper`, which Firefox starts as
-   the extension's native messaging host. Code Fill watches for that process (KVO on the running
-   apps list) and subscribes to its window events (`AXObserver`).
-2. When the card appears, Code Fill checks that Firefox is in front and that its front window is
-   the small extension popup, not a web page.
-3. It reads the card's texts through the Accessibility API, the same interface VoiceOver uses, and
-   finds the 6-digit code.
-4. It types the digits as numeric keypad keys, so it works with any keyboard layout. Before each
-   digit it checks again that Firefox is still in front.
+There's nothing to do:
 
-Safety rails:
+1. In Firefox, click into a login field. The iCloud Passwords popup asks for the code, and macOS
+   shows the card with the code.
+2. Code Fill types the code into the popup automatically.
 
-- It never reads Firefox's own windows.
-- A window only counts as the card if it is small (no more than 60 texts) and mentions Firefox.
-- It never auto-types the same code twice.
-- It never types unless Firefox is in front.
+If it ever doesn't happen (for example the popup wasn't focused yet), press **⌃⌥⌘C**
+(Control + Option + Command + C) while the popup is open.
+
+## The menu
+
+Click the cloud icon in the menu bar:
+
+| Item | What it does |
+|---|---|
+| Status line | *Ready*, *Auto-fill paused*, or *Needs Accessibility permission* |
+| Last: … | The result of the last attempt, e.g. *Code filled in (10:42)* |
+| Fill In Code Automatically | Turn automatic filling on or off. The hotkey keeps working. |
+| Manual fill: ⌃⌥⌘C | Reminder of the hotkey |
+| Open at Login | Start the app when you log in (on by default) |
+| How It Works… | Opens the welcome window again |
+| Show Log | Opens the log (it never contains codes) |
+| Project on GitHub | Opens this page |
+| Quit | Quits the app |
+
+A warning triangle instead of the cloud means the Accessibility permission is missing.
+
+## Updating
+
+1. Menu bar icon → **Quit Code Fill for iCloud**.
+2. Replace the app in Applications with the new version and open it. Confirm **Open Anyway** again
+   if macOS asks.
+3. Grant Accessibility again. macOS treats every version as a new app, so in **System Settings →
+   Privacy & Security → Accessibility**, remove the old entry with **−** and switch on the new one
+   (add it with **+** if it isn't listed).
+
+## Uninstalling
+
+1. Menu bar icon → **Quit Code Fill for iCloud**, then delete the app.
+2. System Settings → Privacy & Security → **Accessibility**: remove the entry (−).
+3. System Settings → General → **Login Items**: remove it if it is still listed.
+4. *(Optional)* delete `~/Library/Logs/CodeFill.log` and run
+   `defaults delete io.github.filippohl785.CodeFillForICloud`.
+
+## FAQ
+
+**Is it from Apple?**
+No. It is an independent open-source project that works *with* iCloud Passwords. It is not
+affiliated with Apple or Mozilla.
+
+**Does it work with Chrome, Edge, Brave or Safari?**
+It's made for Firefox (including Developer Edition and Nightly). Safari doesn't need it. For
+Chromium browsers, see [Related](#related).
+
+**Can it see my passwords?**
+No. It never reads Firefox or the extension. It reads only the text of Apple's verification card
+and uses only the 6-digit number from it.
+
+**Does it send anything anywhere?**
+No. The app has no network code at all. You can check the source yourself: about 1,000 lines of
+Swift in [`src/`](src).
+
+**Why does macOS say it can't verify the developer?**
+Notarization requires a paid Apple Developer membership. The app is free, so it's signed without
+one. Every release is built publicly by GitHub Actions, and you can
+[verify the download](SECURITY.md#verifying-a-download) or [build it yourself](#build-from-source).
+
+**Does ⌃⌥⌘C clash with other shortcuts?**
+It isn't used by macOS or common apps. While Code Fill runs, the shortcut is reserved for it.
+
+**My macOS isn't in English or Czech. Will it work?**
+It should. The card is recognized by Apple's Passwords process plus the word “Firefox” and the
+code, not by the rest of the wording. The app's own menus are shown in English. If it doesn't
+work, please [report it](#troubleshooting).
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Accessibility is switched on, but the app says it's missing | The entry belongs to an older version. Remove it with **−** and add the app again with **+**. |
+| The code wasn't filled in automatically | Press **⌃⌥⌘C**. Then check **Show Log**: a line like `auto: card visible but not filled — …` says why. |
+| The hotkey only beeps | The log says why: Firefox wasn't in front, or no card with a code was on screen. |
+| “Move Code Fill to the Applications folder first” | You opened it from Downloads or the zip. Move the app to Applications and open it from there. |
+| No cloud icon in the menu bar | The app isn't running (open it from Applications), or the menu bar is full. Try hiding other icons. |
+
+Still stuck? [Open an issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
+with the relevant log lines.
+
+**Diagnostics** (Terminal needs the Accessibility permission for these):
+
+```
+B="/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
+"$B" --find    # finds the card: code + owning process
+"$B" --dump    # texts of Apple processes' windows, codes replaced with XXXXXX
+```
+
+## Privacy & security
+
+In short:
+
+- **Reads:** only windows of processes signed by Apple, and from them only the verification card.
+- **Types:** at most six digits, only while Firefox is in front.
+- **Stores:** two settings and a log without codes.
+- **Never:** network, screenshots, clipboard, passwords.
+- **Protected:** fake cards from non-Apple apps are rejected, and the hardened runtime blocks code
+  injection.
+
+Full details, and how to report a vulnerability privately: **[SECURITY.md](SECURITY.md)**.
 
 ## Build from source
 
-You need the Xcode Command Line Tools (`xcode-select --install`). No paid account is needed.
+You need macOS 13+ and the Xcode Command Line Tools (`xcode-select --install`). No Xcode project,
+no dependencies and no paid account are needed.
 
 ```
 git clone https://github.com/filippohl785/code-fill-for-icloud.git
 cd code-fill-for-icloud
-./build.sh --install        # builds, copies to ~/Applications and launches
+./build.sh && scripts/test.sh   # build and run the tests
+./build.sh --install            # build, copy to ~/Applications and launch
 ```
 
-An app you build yourself isn't quarantined, so the “Open Anyway” step is not needed.
-
-## Troubleshooting
-
-- **The log** is in the menu under **Show Log**, or at `~/Library/Logs/CodeFill.log`. Lines like
-  `auto: card visible but not filled — …` say why a code was skipped.
-- **Accessibility is on but Code Fill says it's missing:** the entry belongs to an older build.
-  Remove it with **−** and add Code Fill again.
-- **Diagnostics** (Terminal needs the Accessibility permission for these):
-
-  ```
-  B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
-  "$B" --find    # finds the card: code + owning process
-  "$B" --dump    # texts of every on-screen window, per process
-  ```
+An app you build yourself isn't quarantined, so the **Open Anyway** step is not needed.
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful
-contribution is a report from a macOS language or setup where the card isn't recognized.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The most valuable
+contribution is a report from a setup where the card isn't recognized.
 
 ## Related
 
-Using Chrome or another Chromium browser instead of Firefox? See
-[CodeFiller](https://github.com/EthanPany/codefiller), a separate project that does the same for
-Chromium browsers using screen capture and OCR.
+Using Chrome or another Chromium browser? See [CodeFiller](https://github.com/EthanPany/codefiller),
+a separate project that does the same for Chromium browsers using screen capture and OCR.
 
 ## License
 
-[MIT](LICENSE). Code Fill is an independent project, not affiliated with or endorsed by Apple or
-Mozilla. iCloud and Firefox are trademarks of their respective owners.
+[MIT](LICENSE). Code Fill for iCloud is an independent project, not affiliated with or endorsed by
+Apple Inc. or Mozilla. iCloud is a trademark of Apple Inc., registered in the U.S. and other
+countries. Firefox is a trademark of the Mozilla Foundation.

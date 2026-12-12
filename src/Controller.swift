@@ -182,7 +182,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
         var pids = onScreenPids()
         if observedPid != 0, let i = pids.firstIndex(of: observedPid) { pids.insert(pids.remove(at: i), at: 0) }
-        guard let card = findCard(in: pids, cardOwners: cardOwners) else {
+        guard let card = findCard(in: pids) else {
             log("hotkey: card with code not found")
             setResult(L("Card with code not found", "Kartička s kódem nenalezena"))
             NSSound.beep()
@@ -202,7 +202,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
         if !cardOwners.contains(id) {
             UserDefaults.standard.set(id, forKey: DefaultsKey.cardOwner)
-            log("learned: the card is shown by \(app.localizedName ?? "?") [\(id)]")
+            log("learned: the card is shown by \(sanitizeForLog(app.localizedName ?? "?")) [\(sanitizeForLog(id))]")
         }
         if observedPid != pid { attach(to: pid) }
     }
@@ -237,6 +237,11 @@ final class Controller: NSObject, NSApplicationDelegate {
 
     private func attach(to pid: pid_t, attempt: Int = 0) {
         detach()
+        // Never watch a process that only pretends to be the Passwords helper.
+        guard isAppleSigned(pid) else {
+            log("not watching pid \(pid): not signed by Apple")
+            return
+        }
         var obs: AXObserver?
         let err = AXObserverCreate(pid, { _, _, _, _ in
             Controller.shared.scheduleAutoAttempts()
@@ -316,7 +321,7 @@ final class Controller: NSObject, NSApplicationDelegate {
                 guard let self else { return }
                 // Log a reason only if the card with a code really is on screen.
                 if !self.lastSkipReason.isEmpty, self.observedPid != 0,
-                   let card = findCard(in: [self.observedPid], cardOwners: self.cardOwners),
+                   let card = findCard(in: [self.observedPid]),
                    card.code != self.lastCode {
                     log("auto: card visible but not filled — \(self.lastSkipReason)")
                 }
@@ -350,7 +355,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         guard let firefox = frontFirefox() else { lastSkipReason = "Firefox not in front"; return }
         let popup = firefoxPopupInFront(firefox)
         guard popup.ok else { lastSkipReason = "Firefox front window \(popup.size) is not the popup"; return }
-        guard let card = findCard(in: [observedPid], cardOwners: cardOwners) else { lastSkipReason = ""; return }
+        guard let card = findCard(in: [observedPid]) else { lastSkipReason = ""; return }
         let elapsed = Date().timeIntervalSince(burstStart ?? Date())
         endBurst()
         if card.code == lastCode { return } // already typed this one
