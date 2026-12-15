@@ -9,7 +9,7 @@ const DURATION = Math.round(14.5 * FPS);
 export const Root: React.FC = () => (
   <>
     <Composition id="ProblemToSolution" component={ProblemToSolution}
-      durationInFrames={DURATION} fps={FPS} width={WIDTH} height={HEIGHT} />
+      durationInFrames={Math.round(15.5 * FPS)} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="IconIntoAction" component={IconIntoAction}
       durationInFrames={DURATION} fps={FPS} width={WIDTH} height={HEIGHT} />
   </>

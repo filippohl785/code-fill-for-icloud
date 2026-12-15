@@ -13,6 +13,7 @@ export type WorldState = {
   digitsStart: number;    // seconds; Infinity = not yet
   unlock: number;         // 0..1, popup switches to the password list
   statusHighlight: number; // 0..1, menu bar icon is "active"
+  statusCheck?: number;    // 0..1, menu bar icon shows the unlocked check mark
 };
 
 export const STAGGER = 0.13;
@@ -43,6 +44,32 @@ export const CloudGlyph: React.FC<{ size: number; color: string; cut?: string }>
   </svg>
 );
 
+/** The app's menu bar icon, same geometry as src/Artwork.swift (18 pt, y down):
+ *  cloud above a row of four boxes; unlocked, the last two give way to a check. */
+export const MenuBarGlyph: React.FC<{ size: number; check: number; bg: string }> = ({ size, check, bg }) => (
+  <svg width={size} height={size} viewBox="0 0 18 18" style={{ display: "block" }}>
+    <svg x={1.5} y={0.5} width={15} height={10.3} viewBox="240 239 544 375" preserveAspectRatio="none">
+      <g fill="#FFFFFF">
+        <circle cx={512} cy={414} r={175} />
+        <circle cx={360} cy={494} r={120} />
+        <circle cx={672} cy={479} r={135} />
+        <rect x={240} y={384} width={544} height={230} rx={115} />
+      </g>
+    </svg>
+    {[0, 1, 2, 3].map((i) => (
+      <rect key={i} x={1.5 + i * (3.2 + 2.2 / 3)} y={12.2} width={3.2} height={4.6} rx={0.9}
+        fill="#FFFFFF" opacity={i >= 2 ? 1 - check : 1} />
+    ))}
+    {check > 0 && (
+      <g opacity={check}>
+        <circle cx={13.9} cy={13.6} r={4.6} fill={bg} />
+        <path d="M11.3 13.5 L13.1 15.4 L16.7 11.3" fill="none" stroke="#FFFFFF" strokeWidth={1.7}
+          strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    )}
+  </svg>
+);
+
 const KeyGlyph: React.FC<{ size: number; color: string }> = ({ size, color }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8}
     strokeLinecap="round" strokeLinejoin="round">
@@ -53,7 +80,7 @@ const KeyGlyph: React.FC<{ size: number; color: string }> = ({ size, color }) =>
 
 // ---------------------------------------------------------------- desktop parts
 
-const MenuBar: React.FC<{ highlight: number }> = ({ highlight }) => (
+const MenuBar: React.FC<{ highlight: number; check: number }> = ({ highlight, check }) => (
   <div style={{
     ...abs(0, 0, desktop.w, desktop.menuBarH),
     background: "rgba(36,37,41,0.92)", borderBottom: `1px solid ${colors.hairline}`,
@@ -68,7 +95,7 @@ const MenuBar: React.FC<{ highlight: number }> = ({ highlight }) => (
       background: `rgba(255,255,255,${0.2 * highlight})`,
       display: "flex", alignItems: "center", justifyContent: "center",
     }}>
-      <CloudGlyph size={statusItem.size + 2} color="#FFFFFF" cut="rgba(36,37,41,1)" />
+      <MenuBarGlyph size={20} check={check} bg={`rgb(${Math.round(mix(36, 80, highlight))},${Math.round(mix(37, 81, highlight))},${Math.round(mix(41, 84, highlight))})`} />
     </div>
     <span style={{ position: "absolute", right: 22, fontWeight: 500 }}>Tue 9:41</span>
   </div>
@@ -307,7 +334,7 @@ export const World: React.FC<{ s: WorldState }> = ({ s }) => (
       boxShadow: "0 0 0 1px rgba(255,255,255,0.06)",
     }}>
       <BrowserWindow extensionActive={s.popupIn > 0.5} />
-      <MenuBar highlight={s.statusHighlight} />
+      <MenuBar highlight={s.statusHighlight} check={s.statusCheck ?? 0} />
     </div>
     <Popup s={s} />
     <Card s={s} />
