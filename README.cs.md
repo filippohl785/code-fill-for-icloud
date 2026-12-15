@@ -5,12 +5,19 @@
 <p align="center"><b>Už žádné přepisování kódu Hesel na iCloudu ve Firefoxu.</b><br>
 Malá soukromá aplikace do menu baru na macOS, která 6místný ověřovací kód vyplní za tebe.</p>
 
-<p align="center"><i>English: <a href="README.md">README.md</a></i></p>
+<p align="center">
+  <a href="https://github.com/filippohl785/code-fill-for-icloud/releases/latest"><img src="docs/download-button-cs.svg" height="56" alt="Stáhnout pro macOS"></a>
+</p>
+
+<p align="center">Zdarma a open source · macOS 13 a novější · Apple Silicon i Intel<br>
+<i>English: <a href="README.md">README.md</a></i></p>
+
+<p align="center"><img src="docs/demo.webp" width="800" alt="Firefox žádá kód pro Hesla na iCloudu; Code Fill ho napíše za vás"></p>
 
 ---
 
-Když ve Firefoxu poprvé v session použiješ rozšíření **Hesla na iCloudu**, zamkne se a chce
-6místný kód. macOS ho ukáže na samostatné kartičce „Enable Password AutoFill for Firefox“. Po
+**Chce po tobě Firefox kód Hesel na iCloudu pokaždé znovu?** Když ve Firefoxu poprvé v session
+použiješ rozšíření **Hesla na iCloudu**, zamkne se a chce 6místný kód. macOS ho ukáže na samostatné kartičce „Enable Password AutoFill for Firefox“. Po
 každém restartu prohlížeče ho přepisuješ ručně.
 
 **Code Fill for iCloud to udělá za tebe.** Jakmile se kartička objeví, kód je během zlomku
@@ -120,6 +127,11 @@ systému ji pak stačí jen **zapnout**.
 
 ## Časté otázky
 
+**Proč Firefox chce kód Hesel na iCloudu pokaždé?**
+Tak funguje rozšíření Hesla na iCloudu od Applu: každá nová session Firefoxu se musí s macOS znovu
+spárovat a párování se potvrzuje jednorázovým 6místným kódem. Code Fill na tom nic nemění, jen kód
+napíše za tebe.
+
 **Je to od Applu?**
 Ne. Je to nezávislý open-source projekt, který funguje *s* Hesly na iCloudu. Není spojený s Applem
 ani s Mozillou.
@@ -185,6 +197,16 @@ cd code-fill-for-icloud
 Aplikaci, kterou si sestavíš sám, macOS neblokuje, takže krok **Přesto otevřít** odpadá. Je ale
 podepsaná ad-hoc (bez certifikátu projektu), takže se macOS po každém sestavení znovu zeptá na
 oprávnění Zpřístupnění.
+
+## Podpora
+
+Code Fill for iCloud je zdarma a dělám ho ve volném čase. Pokud ti šetří psaní:
+
+- ⭐ **Dej repozitáři hvězdičku**, ať ho najde víc lidí.
+- **Řekni o něm kamarádům**, kteří používají Hesla na iCloudu ve Firefoxu.
+- **Nahlas chybu nebo nápad** v [Issues](https://github.com/filippohl785/code-fill-for-icloud/issues).
+
+<!-- sponsor link -->
 
 ## Podobné projekty
 

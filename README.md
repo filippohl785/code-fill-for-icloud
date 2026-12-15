@@ -5,13 +5,21 @@
 <p align="center"><b>Stop typing the iCloud Passwords code in Firefox.</b><br>
 A tiny, private macOS menu bar app that fills in the 6-digit verification code for you.</p>
 
-<p align="center"><i>Česky: <a href="README.cs.md">README.cs.md</a></i></p>
+<p align="center">
+  <a href="https://github.com/filippohl785/code-fill-for-icloud/releases/latest"><img src="docs/download-button.svg" height="56" alt="Download for macOS"></a>
+</p>
+
+<p align="center">Free and open source · macOS 13 or later · Apple Silicon and Intel<br>
+<i>Česky: <a href="README.cs.md">README.cs.md</a></i></p>
+
+<p align="center"><img src="docs/demo.webp" width="800" alt="Firefox asks for the iCloud Passwords code; Code Fill types it in for you"></p>
 
 ---
 
-The first time you use the **iCloud Passwords** extension in a Firefox session, it locks itself
-and asks for a 6-digit code, which macOS shows on a separate “Enable Password AutoFill for
-Firefox” card. Every browser restart, you copy the code by hand.
+**Does Firefox ask for the iCloud Passwords code every time?** The first time you use the
+**iCloud Passwords** extension in a Firefox session, it locks itself and asks for a 6-digit
+verification code, which macOS shows on a separate “Enable Password AutoFill for Firefox” card.
+After every browser restart, you copy the code by hand.
 
 **Code Fill for iCloud does it for you.** When the card appears, the code is typed into the
 extension popup within a fraction of a second.
@@ -40,7 +48,7 @@ extension popup within a fraction of a second.
 - [Troubleshooting](#troubleshooting)
 - [Privacy & security](#privacy--security)
 - [Build from source](#build-from-source)
-- [Contributing](#contributing) · [Related](#related) · [License](#license)
+- [Contributing](#contributing) · [Support](#support) · [Related](#related) · [License](#license)
 
 ## Install
 
@@ -134,6 +142,11 @@ asks again. You then only need to **switch it on** in System Settings.
 
 ## FAQ
 
+**Why does Firefox ask for the iCloud Passwords code every time?**
+That's how Apple's iCloud Passwords extension works: each new Firefox session has to be paired
+with macOS again, and the pairing is confirmed with a one-time 6-digit code. Code Fill doesn't
+change that. It just types the code for you, so you never have to.
+
 **Is it from Apple?**
 No. It is an independent open-source project that works *with* iCloud Passwords. It is not
 affiliated with Apple or Mozilla.
@@ -221,6 +234,16 @@ again after each build.
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The most valuable
 contribution is a report from a setup where the card isn't recognized.
+
+## Support
+
+Code Fill for iCloud is free and made in my spare time. If it saves you some typing:
+
+- ⭐ **Star the repository**, so more people find it.
+- **Tell a friend** who uses iCloud Passwords with Firefox.
+- **Report problems and ideas** in [Issues](https://github.com/filippohl785/code-fill-for-icloud/issues).
+
+<!-- sponsor link -->
 
 ## Related
 

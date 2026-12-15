@@ -1,0 +1,16 @@
+import React from "react";
+import { Composition } from "remotion";
+import { FPS, HEIGHT, WIDTH } from "./lib";
+import { ProblemToSolution } from "./ProblemToSolution";
+import { IconIntoAction } from "./IconIntoAction";
+
+const DURATION = Math.round(14.5 * FPS);
+
+export const Root: React.FC = () => (
+  <>
+    <Composition id="ProblemToSolution" component={ProblemToSolution}
+      durationInFrames={DURATION} fps={FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="IconIntoAction" component={IconIntoAction}
+      durationInFrames={DURATION} fps={FPS} width={WIDTH} height={HEIGHT} />
+  </>
+);

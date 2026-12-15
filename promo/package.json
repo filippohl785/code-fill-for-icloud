@@ -1,0 +1,21 @@
+{
+  "name": "code-fill-promo",
+  "private": true,
+  "description": "Promo video for Code Fill for iCloud, made with Remotion.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:a": "remotion render src/index.ts ProblemToSolution out/code-fill-a.mp4",
+    "render:b": "remotion render src/index.ts IconIntoAction out/code-fill-b.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
+}
