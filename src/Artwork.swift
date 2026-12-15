@@ -16,7 +16,9 @@ func cloudPath() -> CGPath {
     return parts.dropFirst().reduce(parts[0]) { $0.union($1) }
 }
 
-func menuBarIcon() -> NSImage {
+/// `unlocked` adds a check mark in the lower right corner: the code was
+/// accepted and iCloud Passwords is unlocked in the running Firefox.
+func menuBarIcon(unlocked: Bool = false) -> NSImage {
     let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
         ctx.setFillColor(NSColor.black.cgColor)
@@ -34,11 +36,27 @@ func menuBarIcon() -> NSImage {
         // A row of code boxes below it.
         let n = 4, w: CGFloat = 3.2
         let gap = (15 - CGFloat(n) * w) / CGFloat(n - 1)
-        for i in 0..<n {
+        for i in 0..<(unlocked ? 2 : n) { // unlocked: the check takes the last two boxes' place
             let r = CGRect(x: 1.5 + CGFloat(i) * (w + gap), y: 1.2, width: w, height: 4.6)
             ctx.addPath(CGPath(roundedRect: r, cornerWidth: 0.9, cornerHeight: 0.9, transform: nil))
         }
         ctx.fillPath()
+
+        if unlocked {
+            // Knock a round hole into the shape, then draw the check in it.
+            let c = CGPoint(x: 13.9, y: 4.4)
+            ctx.setBlendMode(.clear)
+            ctx.fillEllipse(in: CGRect(x: c.x - 4.6, y: c.y - 4.6, width: 9.2, height: 9.2))
+            ctx.setBlendMode(.normal)
+            ctx.setStrokeColor(NSColor.black.cgColor)
+            ctx.setLineWidth(1.7)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.move(to: CGPoint(x: c.x - 2.6, y: c.y + 0.1))
+            ctx.addLine(to: CGPoint(x: c.x - 0.8, y: c.y - 1.8))
+            ctx.addLine(to: CGPoint(x: c.x + 2.8, y: c.y + 2.3))
+            ctx.strokePath()
+        }
         return true
     }
     img.isTemplate = true

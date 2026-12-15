@@ -1,3 +1,8 @@
+## What's new
+
+- The cloud icon in the menu bar gets a **check mark** once the code is accepted: iCloud Passwords
+  is unlocked in Firefox until you quit Firefox. The menu says *Unlocked in this Firefox session*.
+
 ## Install
 
 1. Download **Code-Fill-for-iCloud-….dmg** below and open it.
@@ -26,3 +31,6 @@ The `.zip` contains the same app and is used by the built-in updater.
 otevři ze složky Aplikace. Když ho macOS zablokuje, klikni na „Hotovo“, pak v Nastavení systému →
 Soukromí a zabezpečení klikni na „Přesto otevřít“. Nakonec v okně Code Fill povol Zpřístupnění.
 Nové verze aplikace nabídne sama a nainstaluje jedním klikem, oprávnění zůstane zachované.
+
+**Novinka:** po přijetí kódu dostane ikona mraku v menu baru fajfku. Hesla na iCloudu jsou ve
+Firefoxu odemčená, dokud ho neukončíš.

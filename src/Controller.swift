@@ -32,6 +32,11 @@ final class Controller: NSObject, NSApplicationDelegate {
     private var burstStart: Date?
     private var quickAttempt: DispatchWorkItem?
     private var lastSkipReason = ""
+    /// Firefox process in which a typed code was accepted (Apple's card closed
+    /// right after). Cleared when that Firefox quits or asks for a code again.
+    private var unlockedFirefoxPid: pid_t = 0
+    private var unlockChecks: [DispatchWorkItem] = []
+    var isUnlocked: Bool { unlockedFirefoxPid != 0 && isAlive(unlockedFirefoxPid) }
     private var runningAppsObservation: NSKeyValueObservation?
     private var exitSource: DispatchSourceProcess?
     private var attachRetry: DispatchWorkItem?
@@ -72,6 +77,9 @@ final class Controller: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(appActivated(_:)),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(appTerminated(_:)),
+            name: NSWorkspace.didTerminateApplicationNotification, object: nil)
         // Posted by the system when the Accessibility list changes.
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(accessibilityChanged),
@@ -275,6 +283,12 @@ final class Controller: NSObject, NSApplicationDelegate {
         if observedPid != 0 { scheduleAutoAttempts() }
     }
 
+    @objc private func appTerminated(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.processIdentifier == unlockedFirefoxPid else { return }
+        setUnlocked(nil)
+    }
+
     private func attach(to pid: pid_t, attempt: Int = 0) {
         detach()
         // Never watch a process that only pretends to be the Passwords helper.
@@ -403,7 +417,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         type(card.code, source: "auto")
     }
 
-    // MARK: - Typing
+    // MARK: - Result shown in the menu
 
     private func setResult(_ text: String) {
         let time = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .short)
@@ -411,14 +425,48 @@ final class Controller: NSObject, NSApplicationDelegate {
         onChange?()
     }
 
+    // MARK: - Unlocked state
+
+    private func setUnlocked(_ firefoxPid: pid_t?) {
+        let pid = firefoxPid ?? 0
+        guard pid != unlockedFirefoxPid else { return }
+        unlockedFirefoxPid = pid
+        log(pid != 0 ? "unlocked: the card closed after the code was typed" : "Firefox no longer unlocked")
+        onChange?()
+    }
+
+    /// After typing, Apple's card closes once the extension accepted the code.
+    /// Look for that a few times; if the card stays, the code was not taken.
+    private func watchForUnlock(firefoxPid: pid_t, cardPid: pid_t) {
+        unlockChecks.forEach { $0.cancel() }
+        unlockChecks = [0.6, 1.2, 2.5, 5.0].map { delay in
+            let item = DispatchWorkItem { [weak self] in
+                guard let self, isAlive(firefoxPid) else { return }
+                if !isAlive(cardPid) || findCard(in: [cardPid]) == nil {
+                    self.unlockChecks.forEach { $0.cancel() }
+                    self.setUnlocked(firefoxPid)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+            return item
+        }
+    }
+
+    // MARK: - Typing
+
     private func type(_ code: String, source: String) {
         typing = true
+        // A code is being asked for, so this Firefox is locked (again).
+        setUnlocked(nil)
+        let firefoxPid = frontFirefox()?.processIdentifier ?? 0
+        let cardPid = observedPid
         let digits = Array(code)
         func step(_ i: Int) {
             if i == digits.count {
                 typing = false
                 lastCode = code
                 log("\(source): code typed")
+                if firefoxPid != 0, cardPid != 0 { watchForUnlock(firefoxPid: firefoxPid, cardPid: cardPid) }
                 setResult(L("Code filled in", "Kód vyplněn"))
                 return
             }

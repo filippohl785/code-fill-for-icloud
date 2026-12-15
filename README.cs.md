@@ -69,6 +69,8 @@ Nemusíš nic dělat:
 1. Ve Firefoxu klikni do přihlašovacího pole. Popup Hesel na iCloudu chce kód a macOS ukáže
    kartičku s kódem.
 2. Code Fill kód do popupu napíše sám.
+3. Jakmile je kód přijatý, ikona mraku v menu baru dostane **fajfku**: Hesla na iCloudu jsou
+   odemčená, dokud Firefox neukončíš.
 
 Kdyby se to někdy nestalo (třeba popup ještě nebyl aktivní), zmáčkni při otevřeném popupu
 **⌃⌥⌘C** (Control + Option + Command + C).
@@ -79,7 +81,7 @@ Klikni na ikonu mraku v menu baru:
 
 | Položka | Co dělá |
 |---|---|
-| Stav | *Připraveno — sleduji pomocníka Hesel* (Firefox běží), *Připraveno — čekám na Firefox*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
+| Stav | *Odemčeno v tomto spuštění Firefoxu* (kód byl přijatý), *Připraveno — sleduji pomocníka Hesel* (Firefox běží), *Připraveno — čekám na Firefox*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
 | Naposledy: … | Výsledek posledního pokusu, např. *Kód vyplněn (10:42)* |
 | Povolit Zpřístupnění… | Jen když oprávnění chybí. Požádá o něj a otevře Nastavení systému. |
 | Vyplňovat kód automaticky | Zapne nebo vypne automatiku. Zkratka funguje dál. |

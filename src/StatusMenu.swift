@@ -34,7 +34,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let warn = !controller.isTrusted
         item.button?.image = warn
             ? symbol(["exclamationmark.triangle.fill"])
-            : menuBarIcon()
+            : menuBarIcon(unlocked: controller.isUnlocked && controller.autoFillEnabled)
         item.button?.appearsDisabled = !warn && !controller.autoFillEnabled
         item.button?.toolTip = "Code Fill for iCloud — \(statusText)"
     }
@@ -42,6 +42,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private var statusText: String {
         if !controller.isTrusted { return L("Needs Accessibility permission", "Chybí oprávnění Zpřístupnění") }
         if !controller.autoFillEnabled { return L("Auto-fill paused", "Automatické vyplňování pozastaveno") }
+        if controller.isUnlocked { return L("Unlocked in this Firefox session", "Odemčeno v tomto spuštění Firefoxu") }
         if controller.observedPid != 0 { return L("Ready — watching the Passwords helper", "Připraveno — sleduji pomocníka Hesel") }
         return L("Ready — waiting for Firefox", "Připraveno — čekám na Firefox")
     }

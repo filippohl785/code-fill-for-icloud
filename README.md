@@ -84,6 +84,8 @@ There's nothing to do:
 1. In Firefox, click into a login field. The iCloud Passwords popup asks for the code, and macOS
    shows the card with the code.
 2. Code Fill types the code into the popup automatically.
+3. Once the code is accepted, the cloud icon in the menu bar gets a **check mark**: iCloud
+   Passwords is unlocked until you quit Firefox.
 
 If it ever doesn't happen (for example the popup wasn't focused yet), press **⌃⌥⌘C**
 (Control + Option + Command + C) while the popup is open.
@@ -94,7 +96,7 @@ Click the cloud icon in the menu bar:
 
 | Item | What it does |
 |---|---|
-| Status line | *Ready — watching the Passwords helper* (Firefox is running), *Ready — waiting for Firefox*, *Auto-fill paused*, or *Needs Accessibility permission* |
+| Status line | *Unlocked in this Firefox session* (the code was accepted), *Ready — watching the Passwords helper* (Firefox is running), *Ready — waiting for Firefox*, *Auto-fill paused*, or *Needs Accessibility permission* |
 | Last: … | The result of the last attempt, e.g. *Code filled in (10:42)* |
 | Grant Accessibility Permission… | Only shown while the permission is missing. Asks for it and opens System Settings. |
 | Fill In Code Automatically | Turn automatic filling on or off. The hotkey keeps working. |
