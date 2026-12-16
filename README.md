@@ -146,8 +146,10 @@ asks again. You then only need to **switch it on** in System Settings.
 
 **Why does Firefox ask for the iCloud Passwords code every time?**
 That's how Apple's iCloud Passwords extension works: each new Firefox session has to be paired
-with macOS again, and the pairing is confirmed with a one-time 6-digit code. Code Fill doesn't
-change that. It just types the code for you, so you never have to.
+with macOS again, and the pairing is confirmed with a one-time 6-digit code. So if the iCloud
+Passwords extension keeps asking you to enter a verification code after every Firefox restart,
+nothing is broken. Code Fill doesn't change that. It just types the code for you, so you never
+have to.
 
 **Is it from Apple?**
 No. It is an independent open-source project that works *with* iCloud Passwords. It is not

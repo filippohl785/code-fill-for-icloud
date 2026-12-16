@@ -131,8 +131,9 @@ systému ji pak stačí jen **zapnout**.
 
 **Proč Firefox chce kód Hesel na iCloudu pokaždé?**
 Tak funguje rozšíření Hesla na iCloudu od Applu: každá nová session Firefoxu se musí s macOS znovu
-spárovat a párování se potvrzuje jednorázovým 6místným kódem. Code Fill na tom nic nemění, jen kód
-napíše za tebe.
+spárovat a párování se potvrzuje jednorázovým 6místným kódem. Když tedy rozšíření Hesla na iCloudu
+po každém restartu Firefoxu znovu chce ověřovací kód, nic není rozbité. Code Fill na tom nic
+nemění, jen kód napíše za tebe.
 
 **Je to od Applu?**
 Ne. Je to nezávislý open-source projekt, který funguje *s* Hesly na iCloudu. Není spojený s Applem
