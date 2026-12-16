@@ -6,7 +6,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
 Open an issue and include:
 
-- your macOS version, its UI language and your Firefox version,
+- your macOS version, its UI language, and your browser and its version,
 - the relevant lines from the log: menu bar icon → **Show Log**, or `~/Library/Logs/CodeFill.log`
   (it never contains codes),
 - if the card isn't recognized: the output of `--dump` while the card is on screen (see below).
@@ -30,7 +30,8 @@ you just switch the new one on. `CodeFill --signature` prints the signature macO
 | `src/main.swift` | entry point and the diagnostic command-line modes |
 | `src/Controller.swift` | hotkey, watching the card process, auto-fill, typing |
 | `src/CardReader.swift` | reading the card through the Accessibility API, finding the code |
-| `src/Keyboard.swift` | Firefox and popup checks, synthetic key presses |
+| `src/Browsers.swift` | Supported browsers, and the checks of the Passwords helper and its browser |
+| `src/Keyboard.swift` | Popup check, synthetic key presses |
 | `src/StatusMenu.swift` | menu bar icon and menu |
 | `src/Onboarding.swift` | welcome and permission window |
 | `src/Security.swift` | Apple-signature check, code redaction, log sanitizing |
@@ -46,10 +47,10 @@ you just switch the new one on. `CodeFill --signature` prints the signature macO
 
 ```
 B="$HOME/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"   # your build; a download is in /Applications
-"$B" --find     # find the card: code + owning process (Terminal needs Accessibility)
-"$B" --dump     # window texts of Apple processes, codes replaced with XXXXXX
+"$B" --helpers  # Passwords helpers, their browsers and the checks (no permission needed)
+"$B" --find     # find the card: code + browser (Terminal needs Accessibility)
+"$B" --dump     # window texts of verified helpers, codes replaced with XXXXXX
 printf 'Enable Password AutoFill for Firefox\n482 917\n' | "$B" --match            # → 482917
-printf 'Automatisches Ausfüllen für Firefox\n482 917\n' | "$B" --match --known-owner
 ```
 
 ### Principles
@@ -59,9 +60,11 @@ Please keep these in pull requests:
 - **No polling, no timers that run while idle.** Only react to system events.
 - **No screenshots, no clipboard, no new network access.** It reads nothing but the card. The
   only connection is the update check in `src/Updater.swift`; keep it that way.
-- **Read only Apple-signed processes** (`isAppleSigned`). Never query Firefox through Accessibility.
+- **Read only verified Passwords helpers** (`checkHelper` in `src/Browsers.swift`). Never query a
+  browser through Accessibility. Never add a browser extension or anything that sees passwords.
 - **Never log the code.**
-- **Never type unless Firefox is in front.** Auto-fill types only into the small popup window.
+- **Type only into the browser that started the helper**, only while it is in front. Auto-fill
+  types only into the small popup window.
 
 ### Adding a UI language
 

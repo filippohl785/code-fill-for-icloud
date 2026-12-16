@@ -17,7 +17,7 @@ func cloudPath() -> CGPath {
 }
 
 /// `unlocked` adds a check mark in the lower right corner: the code was
-/// accepted and iCloud Passwords is unlocked in the running Firefox.
+/// accepted and iCloud Passwords is unlocked in a running browser.
 func menuBarIcon(unlocked: Bool = false) -> NSImage {
     let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         guard let ctx = NSGraphicsContext.current?.cgContext else { return false }

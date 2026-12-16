@@ -42,9 +42,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private var statusText: String {
         if !controller.isTrusted { return L("Needs Accessibility permission", "Chybí oprávnění Zpřístupnění") }
         if !controller.autoFillEnabled { return L("Auto-fill paused", "Automatické vyplňování pozastaveno") }
-        if controller.isUnlocked { return L("Unlocked in this Firefox session", "Odemčeno v tomto spuštění Firefoxu") }
-        if controller.observedPid != 0 { return L("Ready — watching the Passwords helper", "Připraveno — sleduji pomocníka Hesel") }
-        return L("Ready — waiting for Firefox", "Připraveno — čekám na Firefox")
+        if controller.isUnlocked {
+            let names = controller.unlockedBrowsers.joined(separator: ", ")
+            return L("Unlocked in \(names) until it quits", "Odemčeno v: \(names), dokud neskončí")
+        }
+        if controller.isWatching { return L("Ready — watching the Passwords helper", "Připraveno — sleduji pomocníka Hesel") }
+        return L("Ready — waiting for a browser", "Připraveno — čekám na prohlížeč")
     }
 
     // Rebuilt every time the menu opens, so it always shows the current state.

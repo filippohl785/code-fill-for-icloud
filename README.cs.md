@@ -2,7 +2,7 @@
 
 <h1 align="center">Code Fill for iCloud</h1>
 
-<p align="center"><b>Už žádné přepisování kódu Hesel na iCloudu ve Firefoxu.</b><br>
+<p align="center"><b>Už žádné přepisování kódu Hesel na iCloudu ve Firefoxu a Chromu.</b><br>
 Malá soukromá aplikace do menu baru na macOS, která 6místný ověřovací kód vyplní za tebe.</p>
 
 <p align="center">
@@ -16,8 +16,8 @@ Malá soukromá aplikace do menu baru na macOS, která 6místný ověřovací k�
 
 ---
 
-**Chce po tobě Firefox kód Hesel na iCloudu pokaždé znovu?** Když ve Firefoxu poprvé v session
-použiješ rozšíření **Hesla na iCloudu**, zamkne se a chce 6místný kód. macOS ho ukáže na samostatné kartičce „Enable Password AutoFill for Firefox“. Po
+**Chce po tobě Firefox nebo Chrome kód Hesel na iCloudu pokaždé znovu?** Když po spuštění
+prohlížeče poprvé použiješ rozšíření **Hesla na iCloudu**, zamkne se a chce 6místný kód. macOS ho ukáže na samostatné kartičce „Enable Password AutoFill“. Po
 každém restartu prohlížeče ho přepisuješ ručně.
 
 **Code Fill for iCloud to udělá za tebe.** Jakmile se kartička objeví, kód je během zlomku
@@ -31,8 +31,14 @@ sekundy napsaný v popupu rozšíření.
   nainstaluje. Předtím ověří, že je podepsaná tímto projektem.
 - 🪶 **Nenáročně.** Nic se v něm neopakuje ve smyčce, jen reaguje na systémové události. V klidu
   bere 0 % CPU a zhruba 9 MB paměti.
-- 🛡️ **Bezpečně.** Čte jen procesy podepsané Applem, umí napsat jen šest číslic a jen do Firefoxu
-  a hardened runtime brání vložení cizího kódu. Viz [SECURITY.md](SECURITY.md) (anglicky).
+- 🧩 **Rozšíření od Applu zůstává.** Dál používáš oficiální rozšíření Hesla na iCloudu. Code Fill
+  nikdy nevidí heslo: nejvíc, co kdy může udělat, je napsat šest číslic.
+- 🛡️ **Bezpečně.** Čte jen pravého pomocníka Hesel od Applu a jeho kód napíše jen do prohlížeče,
+  který ho spustil, a to až po ověření, že prohlížeč podepsal jeho výrobce. Hardened runtime brání
+  vložení cizího kódu. Viz [SECURITY.md](SECURITY.md) (anglicky).
+- 🌐 **Firefox i prohlížeče na Chromiu:** vyzkoušené jsou Firefox (i Developer Edition a Nightly)
+  a Google Chrome. Microsoft Edge, Brave, Vivaldi a Arc používají stejné rozšíření a měly by
+  fungovat taky.
 - 🌍 Rozhraní česky a anglicky. macOS 13 Ventura a novější, Apple Silicon i Intel.
 
 ## Instalace
@@ -66,11 +72,11 @@ Aplikace pak běží v menu baru jako malá ikona **mraku** a spouští se sama 
 
 Nemusíš nic dělat:
 
-1. Ve Firefoxu klikni do přihlašovacího pole. Popup Hesel na iCloudu chce kód a macOS ukáže
+1. V prohlížeči klikni do přihlašovacího pole. Popup Hesel na iCloudu chce kód a macOS ukáže
    kartičku s kódem.
 2. Code Fill kód do popupu napíše sám.
 3. Jakmile je kód přijatý, ikona mraku v menu baru dostane **fajfku**: Hesla na iCloudu jsou
-   odemčená, dokud Firefox neukončíš.
+   odemčená, dokud ten prohlížeč neukončíš.
 
 Kdyby se to někdy nestalo (třeba popup ještě nebyl aktivní), zmáčkni při otevřeném popupu
 **⌃⌥⌘C** (Control + Option + Command + C).
@@ -81,7 +87,7 @@ Klikni na ikonu mraku v menu baru:
 
 | Položka | Co dělá |
 |---|---|
-| Stav | *Odemčeno v tomto spuštění Firefoxu* (kód byl přijatý), *Připraveno — sleduji pomocníka Hesel* (Firefox běží), *Připraveno — čekám na Firefox*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
+| Stav | *Odemčeno v: Firefox, dokud neskončí* (kód byl přijatý), *Připraveno — sleduji pomocníka Hesel* (běží prohlížeč s Hesly na iCloudu), *Připraveno — čekám na prohlížeč*, *Automatické vyplňování pozastaveno* nebo *Chybí oprávnění Zpřístupnění* |
 | Naposledy: … | Výsledek posledního pokusu, např. *Kód vyplněn (10:42)* |
 | Povolit Zpřístupnění… | Jen když oprávnění chybí. Požádá o něj a otevře Nastavení systému. |
 | Vyplňovat kód automaticky | Zapne nebo vypne automatiku. Zkratka funguje dál. |
@@ -130,9 +136,9 @@ systému ji pak stačí jen **zapnout**.
 ## Časté otázky
 
 **Proč Firefox chce kód Hesel na iCloudu pokaždé?**
-Tak funguje rozšíření Hesla na iCloudu od Applu: každá nová session Firefoxu se musí s macOS znovu
+Tak funguje rozšíření Hesla na iCloudu od Applu, ve Firefoxu i v Chromu: každá nová session prohlížeče se musí s macOS znovu
 spárovat a párování se potvrzuje jednorázovým 6místným kódem. Když tedy rozšíření Hesla na iCloudu
-po každém restartu Firefoxu znovu chce ověřovací kód, nic není rozbité. Code Fill na tom nic
+po každém restartu prohlížeče znovu chce ověřovací kód, nic není rozbité. Code Fill na tom nic
 nemění, jen kód napíše za tebe.
 
 **Je to od Applu?**
@@ -140,18 +146,19 @@ Ne. Je to nezávislý open-source projekt, který funguje *s* Hesly na iCloudu. 
 ani s Mozillou.
 
 **Funguje to s Chromem, Edgem, Brave nebo Safari?**
-Je to pro Firefox (včetně Developer Edition a Nightly). Safari to nepotřebuje. Pro prohlížeče na
-Chromiu viz [Podobné projekty](#podobné-projekty).
+S Chromem ano. Edge, Brave, Vivaldi a Arc by měly fungovat taky (používají stejné rozšíření
+i pomocníka Applu, ale zatím nejsou vyzkoušené, dej prosím vědět). Firefox funguje včetně Developer
+Edition a Nightly. Safari to nepotřebuje.
 
 **Vidí moje hesla?**
-Ne. Nikdy nečte Firefox ani rozšíření. Čte jen text ověřovací kartičky od Applu a použije z ní jen
+Ne. Nikdy nečte prohlížeč ani rozšíření. Čte jen text ověřovací kartičky od Applu a použije z ní jen
 6místné číslo.
 
 **Posílá něco někam?**
 Nic o tobě. Jediné spojení je kontrola aktualizací: jednou denně se zeptá GitHubu na nejnovější
 vydání. Je to běžný webový požadavek bez účtu, cookies a osobních údajů. Novou verzi stáhne, jen
 když klikneš na **Aktualizovat**. Když vypneš **Kontrolovat aktualizace automaticky**, nespojuje se
-nikam. Můžeš si to ověřit sám: zhruba 1 400 řádků ve Swiftu ve složce [`src/`](src).
+nikam. Můžeš si to ověřit sám: zhruba 1 600 řádků ve Swiftu ve složce [`src/`](src).
 
 **Proč macOS píše, že nemůže ověřit vývojáře?**
 Notarizace vyžaduje placené členství v Apple Developer Programu. Aplikace je zdarma, proto je
@@ -166,7 +173,7 @@ Každé vydání se ale veřejně sestavuje přes GitHub Actions, takže stažen
 |---|---|
 | Zpřístupnění je zapnuté, ale aplikace hlásí, že chybí | Položka patří k jinak podepsané kopii aplikace. Odeber ji tlačítkem **−**, pak v menu Code Fill zvol **Povolit Zpřístupnění…** (nebo v jeho okně **Otevřít nastavení Zpřístupnění**) a novou položku zapni. |
 | Kód se nevyplnil automaticky | Zmáčkni **⌃⌥⌘C**. Pak se podívej do **Zobrazit log**: řádek `auto: card visible but not filled — …` říká proč. |
-| Zkratka jen pípne | Důvod je v logu: Firefox nebyl vepředu, nebo na obrazovce nebyla kartička s kódem. |
+| Zkratka jen pípne | Důvod je v logu: vepředu nebyl podporovaný prohlížeč, nebo na obrazovce nebyla kartička s kódem. |
 | „Nejdřív přesuň Code Fill for iCloud do složky Aplikace“ | Otevřel jsi ho přímo z disku DMG nebo ze Stažených souborů. Přetáhni ho do Aplikací a otevři odtud. |
 | V menu baru není ikona mraku | Aplikace neběží (otevři ji ze složky Aplikace), nebo je menu bar plný. Zkus skrýt jiné ikony. |
 
@@ -175,13 +182,13 @@ a přilož řádky z logu.
 
 ## Soukromí a bezpečnost
 
-- **Čte:** jen okna procesů podepsaných Applem a z nich jen ověřovací kartičku.
-- **Píše:** nejvýš šest číslic, a jen když je vepředu Firefox.
+- **Čte:** jen okna pravého pomocníka Hesel od Applu a z nich jen ověřovací kartičku.
+- **Píše:** nejvýš šest číslic, jen do prohlížeče, který pomocníka spustil, a jen když je vepředu.
 - **Ukládá:** pár nastavení a log bez kódů.
 - **Připojuje se:** jen ke GitHubu kvůli aktualizacím (jednou denně, dá se vypnout).
 - **Nikdy:** screenshoty, schránka, hesla, sledování.
-- **Chrání:** falešné kartičky z aplikací, které nepodepsal Apple, odmítne a hardened runtime brání
-  vložení cizího kódu.
+- **Chrání:** falešné kartičky odmítne (pomocník musí být podepsaný Applem a spuštěný ze systému,
+  prohlížeč podepsaný svým výrobcem) a hardened runtime brání vložení cizího kódu.
 
 Podrobnosti a soukromé nahlášení zranitelnosti: **[SECURITY.md](SECURITY.md)** (anglicky).
 
@@ -206,19 +213,25 @@ oprávnění Zpřístupnění.
 Code Fill for iCloud je zdarma a dělám ho ve volném čase. Pokud ti šetří psaní:
 
 - ⭐ **Dej repozitáři hvězdičku**, ať ho najde víc lidí.
-- **Řekni o něm kamarádům**, kteří používají Hesla na iCloudu ve Firefoxu.
+- **Řekni o něm kamarádům**, kteří používají Hesla na iCloudu ve Firefoxu nebo v Chromu.
 - **Nahlas chybu nebo nápad** v [Issues](https://github.com/filippohl785/code-fill-for-icloud/issues).
 
 <!-- sponsor link -->
 
 ## Podobné projekty
 
-Používáš místo Firefoxu Chrome nebo jiný prohlížeč na Chromiu? Podívej se na
-[CodeFiller](https://github.com/EthanPany/codefiller). Je to samostatný projekt, který dělá totéž
-pro prohlížeče na Chromiu pomocí snímání obrazovky a OCR.
+Další projekty, které řeší stejný kód, každý jinak:
+
+- [Better Passwords](https://github.com/fanckush/better-passwords-extension) nahrazuje rozšíření od
+  Applu vlastním (Chromium i Firefox, také Bitwarden a Strongbox) a kód přečte po Touch ID. Umí víc,
+  ale hesla pak procházejí tím rozšířením.
+- [chromakey](https://github.com/ZimengXiong/chromakey) vyplní kód v Chromu a Heliu, když klikneš
+  na jeho tlačítko nebo zmáčkneš jeho zkratku.
+- [CodeFiller](https://github.com/EthanPany/codefiller) to dělá pro prohlížeče na Chromiu pomocí
+  snímání obrazovky a OCR.
 
 ## Licence
 
-[MIT](LICENSE). Code Fill for iCloud je nezávislý projekt, není spojený s Apple Inc. ani s Mozillou
+[MIT](LICENSE). Code Fill for iCloud je nezávislý projekt, není spojený s Apple Inc., Mozillou ani Googlem
 a nemá jejich podporu. iCloud je ochranná známka společnosti Apple Inc. registrovaná v USA a dalších
-zemích. Firefox je ochranná známka Mozilla Foundation.
+zemích. Firefox je ochranná známka Mozilla Foundation. Chrome je ochranná známka Google LLC.

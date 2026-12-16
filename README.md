@@ -2,7 +2,7 @@
 
 <h1 align="center">Code Fill for iCloud</h1>
 
-<p align="center"><b>Stop typing the iCloud Passwords code in Firefox.</b><br>
+<p align="center"><b>Stop typing the iCloud Passwords code in Firefox and Chrome.</b><br>
 A tiny, private macOS menu bar app that fills in the 6-digit verification code for you.</p>
 
 <p align="center">
@@ -16,15 +16,17 @@ A tiny, private macOS menu bar app that fills in the 6-digit verification code f
 
 ---
 
-**Does Firefox ask for the iCloud Passwords code every time?** The first time you use the
-**iCloud Passwords** extension in a Firefox session, it locks itself and asks for a 6-digit
-verification code, which macOS shows on a separate “Enable Password AutoFill for Firefox” card.
-After every browser restart, you copy the code by hand.
+**Does Firefox or Chrome ask for the iCloud Passwords code every time?** The first time you use
+the **iCloud Passwords** extension after starting the browser, it locks itself and asks for a
+6-digit verification code, which macOS shows on a separate “Enable Password AutoFill” card. After
+every browser restart, you copy the code by hand.
 
 **Code Fill for iCloud does it for you.** When the card appears, the code is typed into the
 extension popup within a fraction of a second.
 
 - ⚡ **Automatic.** The card appears, the code is filled in. Manual fallback: **⌃⌥⌘C**.
+- 🧩 **Keeps Apple's extension.** You keep using the official iCloud Passwords extension. Code Fill
+  never sees a password: the most it can ever do is type six digits.
 - 🔒 **Private.** No screenshots, no clipboard, no tracking. It reads only Apple's own card and
   never stores or logs a code. The only connection is a daily update check with GitHub, which you
   can turn off.
@@ -32,8 +34,11 @@ extension popup within a fraction of a second.
   itself, after checking it's signed by this project.
 - 🪶 **Light.** No polling: it only reacts to system events. When idle it uses 0 % CPU and about
   9 MB of RAM.
-- 🛡️ **Safe by design.** It reads only Apple-signed processes, can only type six digits and only
-  into Firefox, and its hardened runtime blocks code injection. See [SECURITY.md](SECURITY.md).
+- 🛡️ **Safe by design.** It reads only Apple's genuine Passwords helper, and types its code only
+  into the browser that started that helper, after checking the browser is signed by its vendor.
+  Its hardened runtime blocks code injection. See [SECURITY.md](SECURITY.md).
+- 🌐 **Firefox and Chromium browsers:** Firefox (also Developer Edition and Nightly) and Google
+  Chrome are tested; Microsoft Edge, Brave, Vivaldi and Arc use the same extension and should work.
 - 🌍 English and Czech UI. macOS 13 Ventura or later, Apple Silicon and Intel.
 
 ## Contents
@@ -81,11 +86,11 @@ in.
 
 There's nothing to do:
 
-1. In Firefox, click into a login field. The iCloud Passwords popup asks for the code, and macOS
-   shows the card with the code.
+1. In your browser, click into a login field. The iCloud Passwords popup asks for the code, and
+   macOS shows the card with the code.
 2. Code Fill types the code into the popup automatically.
 3. Once the code is accepted, the cloud icon in the menu bar gets a **check mark**: iCloud
-   Passwords is unlocked until you quit Firefox.
+   Passwords is unlocked until you quit that browser.
 
 If it ever doesn't happen (for example the popup wasn't focused yet), press **⌃⌥⌘C**
 (Control + Option + Command + C) while the popup is open.
@@ -96,7 +101,7 @@ Click the cloud icon in the menu bar:
 
 | Item | What it does |
 |---|---|
-| Status line | *Unlocked in this Firefox session* (the code was accepted), *Ready — watching the Passwords helper* (Firefox is running), *Ready — waiting for Firefox*, *Auto-fill paused*, or *Needs Accessibility permission* |
+| Status line | *Unlocked in Firefox until it quits* (the code was accepted), *Ready — watching the Passwords helper* (a browser with iCloud Passwords is running), *Ready — waiting for a browser*, *Auto-fill paused*, or *Needs Accessibility permission* |
 | Last: … | The result of the last attempt, e.g. *Code filled in (10:42)* |
 | Grant Accessibility Permission… | Only shown while the permission is missing. Asks for it and opens System Settings. |
 | Fill In Code Automatically | Turn automatic filling on or off. The hotkey keeps working. |
@@ -145,9 +150,10 @@ asks again. You then only need to **switch it on** in System Settings.
 ## FAQ
 
 **Why does Firefox ask for the iCloud Passwords code every time?**
-That's how Apple's iCloud Passwords extension works: each new Firefox session has to be paired
+That's how Apple's iCloud Passwords extension works, in Firefox and in Chrome: each new browser
+session has to be paired
 with macOS again, and the pairing is confirmed with a one-time 6-digit code. So if the iCloud
-Passwords extension keeps asking you to enter a verification code after every Firefox restart,
+Passwords extension keeps asking you to enter a verification code after every browser restart,
 nothing is broken. Code Fill doesn't change that. It just types the code for you, so you never
 have to.
 
@@ -156,18 +162,20 @@ No. It is an independent open-source project that works *with* iCloud Passwords.
 affiliated with Apple or Mozilla.
 
 **Does it work with Chrome, Edge, Brave or Safari?**
-It's made for Firefox (including Developer Edition and Nightly). Safari doesn't need it. For
-Chromium browsers, see [Related](#related).
+Yes for Chrome; Edge, Brave, Vivaldi and Arc should work too (they use the same Apple extension
+and helper, but aren't tested yet — please report how it goes). Firefox works including Developer
+Edition and Nightly. Safari doesn't need it.
 
 **Can it see my passwords?**
-No. It never reads Firefox or the extension. It reads only the text of Apple's verification card
-and uses only the 6-digit number from it.
+No. It never reads the browser or the extension. It reads only the text of Apple's verification
+card and uses only the 6-digit number from it. You keep Apple's own extension, so your passwords
+only ever pass between Apple's extension and Apple's helper, as before.
 
 **Does it send anything anywhere?**
 Nothing about you. Its only connection is the update check: once a day it asks GitHub for the
 latest release, a standard web request with no account, cookies or personal data, and downloads
 the new version only when you click **Update**. Turn off **Check for Updates Automatically** and
-it never connects anywhere. You can check the source yourself: about 1,400 lines of Swift in
+it never connects anywhere. You can check the source yourself: about 1,600 lines of Swift in
 [`src/`](src).
 
 **Why does macOS say it can't verify the developer?**
@@ -179,8 +187,8 @@ project's own certificate instead of an Apple-issued one. Every release is built
 It isn't used by macOS or common apps. While Code Fill runs, the shortcut is reserved for it.
 
 **My macOS isn't in English or Czech. Will it work?**
-It should. The card is recognized by Apple's Passwords process plus the word “Firefox” and the
-code, not by the rest of the wording. The app's own menus are shown in English. If it doesn't
+It should. The card is recognized by Apple's verified Passwords helper and the code, not by its
+wording. The app's own menus are shown in English. If it doesn't
 work, please [report it](#troubleshooting).
 
 ## Troubleshooting
@@ -189,27 +197,28 @@ work, please [report it](#troubleshooting).
 |---|---|
 | Accessibility is switched on, but the app says it's missing | The entry belongs to a differently signed copy of the app. Remove the entry with **−**, then choose **Grant Accessibility Permission…** in the Code Fill menu (or **Open Accessibility Settings** in its window) and switch the new entry on. |
 | The code wasn't filled in automatically | Press **⌃⌥⌘C**. Then check **Show Log**: a line like `auto: card visible but not filled — …` says why. |
-| The hotkey only beeps | The log says why: Firefox wasn't in front, or no card with a code was on screen. |
+| The hotkey only beeps | The log says why: no supported browser was in front, or no card with a code was on screen. |
 | “Move Code Fill for iCloud to the Applications folder first” | You opened it straight from the disk image or Downloads. Drag it to Applications and open it from there. |
 | No cloud icon in the menu bar | The app isn't running (open it from Applications), or the menu bar is full. Try hiding other icons. |
 
 Still stuck? [Open an issue](https://github.com/filippohl785/code-fill-for-icloud/issues/new/choose)
 with the relevant log lines.
 
-**Diagnostics** (Terminal needs the Accessibility permission for these):
+**Diagnostics:**
 
 ```
 B="/Applications/Code Fill for iCloud.app/Contents/MacOS/CodeFill"
-"$B" --find    # finds the card: code + owning process
-"$B" --dump    # texts of Apple processes' windows, codes replaced with XXXXXX
+"$B" --helpers # Passwords helpers, the browser that started each, and whether they pass the checks
+"$B" --find    # finds the card: code + browser (Terminal needs Accessibility)
+"$B" --dump    # texts of the helpers' windows, codes replaced with XXXXXX (Terminal needs Accessibility)
 ```
 
 ## Privacy & security
 
 In short:
 
-- **Reads:** only windows of processes signed by Apple, and from them only the verification card.
-- **Types:** at most six digits, only while Firefox is in front.
+- **Reads:** only the windows of Apple's genuine Passwords helper, and from them only the card.
+- **Types:** at most six digits, only into the browser that started that helper, while it is in front.
 - **Stores:** a few settings and a log without codes.
 - **Connects:** only to GitHub, to check for updates (once a day, can be turned off).
 - **Never:** screenshots, clipboard, passwords, tracking.
@@ -244,18 +253,26 @@ contribution is a report from a setup where the card isn't recognized.
 Code Fill for iCloud is free and made in my spare time. If it saves you some typing:
 
 - ⭐ **Star the repository**, so more people find it.
-- **Tell a friend** who uses iCloud Passwords with Firefox.
+- **Tell a friend** who uses iCloud Passwords with Firefox or Chrome.
 - **Report problems and ideas** in [Issues](https://github.com/filippohl785/code-fill-for-icloud/issues).
 
 <!-- sponsor link -->
 
 ## Related
 
-Using Chrome or another Chromium browser? See [CodeFiller](https://github.com/EthanPany/codefiller),
-a separate project that does the same for Chromium browsers using screen capture and OCR.
+Other projects that tackle the same code, with different trade-offs:
+
+- [Better Passwords](https://github.com/fanckush/better-passwords-extension) replaces Apple's
+  extension with its own (Chromium and Firefox, also Bitwarden and Strongbox) and reads the code
+  after Touch ID. More features; your passwords then go through that extension.
+- [chromakey](https://github.com/ZimengXiong/chromakey) fills the code in Chrome and Helium when you
+  click its button or press its shortcut.
+- [CodeFiller](https://github.com/EthanPany/codefiller) does it for Chromium browsers using screen
+  capture and OCR.
 
 ## License
 
 [MIT](LICENSE). Code Fill for iCloud is an independent project, not affiliated with or endorsed by
-Apple Inc. or Mozilla. iCloud is a trademark of Apple Inc., registered in the U.S. and other
-countries. Firefox is a trademark of the Mozilla Foundation.
+Apple Inc., Mozilla or Google. iCloud is a trademark of Apple Inc., registered in the U.S. and
+other countries. Firefox is a trademark of the Mozilla Foundation. Chrome is a trademark of Google
+LLC.

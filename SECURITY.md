@@ -17,32 +17,62 @@ Only the latest release is supported with security fixes.
 
 | | |
 |---|---|
-| **Reads** | Only windows of processes **signed by Apple itself** (checked with the code-signing requirement `anchor apple`). Every other app, including Firefox, is skipped without being looked at. |
-| **Uses** | One 6-digit number from the “Enable Password AutoFill for Firefox” card. |
-| **Types** | At most six digits, as numeric-keypad keys, and only while Firefox is the front app. With automatic fill, only into Firefox's small popup window. |
-| **Stores** | A few settings: auto-fill on/off, a first-run flag, its own code signature (to notice when the permission entry no longer applies), and the card process ID if one is ever learned. Plus a log of events that **never contains codes**. Nothing else is written. |
+| **Reads** | Only windows of **Apple's genuine Passwords helper** (see *Where a code may come from and go* below). Every other app, including the browsers, is skipped without being looked at. |
+| **Uses** | One 6-digit number from the “Enable Password AutoFill” card. |
+| **Types** | At most six digits, as numeric-keypad keys, only into the browser that started that helper, and only while that browser is the front app. With automatic fill, only into its small popup window. |
+| **Stores** | A few settings: auto-fill on/off, update checks on/off, a first-run flag and its own code signature (to notice when the permission entry no longer applies). Plus a log of events that **never contains codes**. Nothing else is written. |
 | **Runs** | Only `/usr/bin/tccutil reset Accessibility io.github.filippohl785.CodeFillForICloud`, once, when its own signature changed (see below). It never touches other apps' permissions. |
 | **Network** | Only the update check: once a day (and when you choose *Check for Updates…*) it requests `api.github.com/repos/filippohl785/code-fill-for-icloud/releases/latest`, without an account, cookies or any data about you. It downloads a release only when you click **Update**, and only from this repository's release page. Turn off *Check for Updates Automatically* and it never connects anywhere. |
 | **Screen** | No screenshots, no screen recording, no OCR. It does not need or ask for Screen Recording. |
 | **Clipboard** | Never read or written. |
 
+## Where a code may come from and go
+
+Each browser starts its own copy of Apple's Passwords helper (the native messaging host of the
+iCloud Passwords extension), and that copy shows the card. Before Code Fill reads or watches a
+process, and again right before it types, all of these must hold:
+
+1. The running process satisfies the code requirement
+   `identifier "com.apple.PasswordManagerBrowserExtensionHelper" and anchor apple`: it is that exact
+   helper, signed by Apple itself.
+2. Its executable runs from the system volume (`/System/…`, from the kernel's `proc_pidpath`).
+3. Its parent process, from the kernel's process table, is a supported browser…
+4. …whose signature is valid and was issued to that browser's vendor:
+   `identifier "<bundle ID>" and anchor apple generic and certificate leaf[subject.OU] = "<Team ID>"`.
+
+| Browser | Team ID |
+|---|---|
+| Firefox, Developer Edition, Nightly (Mozilla) | `43AQ936H96` |
+| Google Chrome, Beta, Dev, Canary | `EQHXZ8M8AV` |
+| Microsoft Edge | `UBF8T346G9` |
+| Brave | `KL8N8XSYF4` |
+| Vivaldi | `4XF3XNRN6Y` |
+| Arc | `S6N382Y83G` |
+
+The code from a helper is typed only into the browser that started it, and only while that very
+browser process is in front. A wrong Team ID can only make a browser unsupported, never trusted.
+Run `CodeFill --helpers` to see the result of these checks on your Mac.
+
 ## Protections
 
 - **Fake cards are rejected.** A malicious app could copy the Passwords helper's name or bundle ID,
-  but it cannot carry Apple's signature. Code Fill checks the signature of the running process
-  before it reads or watches it.
-- **Only digits, only into Firefox.** Even if it were fooled, the app can only ever type six digits
-  (0–9) and never any other keys, commands or text. Before every digit it checks again that
-  Firefox is in front.
+  but it cannot carry Apple's signature, run from the sealed system volume, or claim a browser
+  vendor's signature. A fake “browser” that starts the real helper itself fails check 4, so it
+  never receives a code.
+- **Only digits, only into the right browser.** Even if it were fooled, the app can only ever type
+  six digits (0–9) and never any other keys, commands or text. Before every digit it checks again
+  that the browser which asked for the code is in front.
 - **No code injection.** The app is signed with the **hardened runtime**. macOS refuses to load
   foreign libraries into it (for example via `DYLD_INSERT_LIBRARIES`) or to attach debuggers, so
   other software can't borrow its Accessibility permission.
-- **Strict card matching.** A window only counts as the card if it is small (no more than 60
-  texts), mentions Firefox and contains exactly one 6-digit code. Large windows such as chats,
-  e-mails or web pages are ignored.
-- **Firefox stays untouched.** The app never queries Firefox through Accessibility. The popup check
-  uses only the system window list (owner, size).
-- **Safe diagnostics.** `--dump` lists only Apple-signed processes and replaces anything that looks
+- **Strict card matching.** Within the verified helper, a window only counts as the card if it is
+  small (no more than 60 texts) and contains exactly one 6-digit code.
+- **Browsers stay untouched.** The app never queries a browser through Accessibility (which would
+  also switch on its accessibility engine). The popup check uses only the system window list
+  (owner, size).
+- **Your passwords stay with Apple.** You keep Apple's official extension; Code Fill doesn't
+  replace it, doesn't talk to it and never sees a password.
+- **Safe diagnostics.** `--dump` lists only verified helpers and replaces anything that looks
   like a code with `XXXXXX`. Log lines are stripped of control characters, so other apps' names
   can't forge log entries.
 - **No idle activity.** No polling or background timers. The app only reacts to system events

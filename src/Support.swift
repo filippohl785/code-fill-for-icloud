@@ -6,39 +6,39 @@ import Foundation
 
 let repoURL = URL(string: "https://github.com/filippohl785/code-fill-for-icloud")!
 
-/// The process that shows the "Enable Password AutoFill for Firefox" card.
-/// Firefox starts it itself as the native messaging host of the extension.
-let knownCardOwner = "com.apple.PasswordManagerBrowserExtensionHelper"
+// The browsers and Apple's Passwords helper are defined in Browsers.swift.
 
-/// Outside the built-in card process (e.g. if Apple renames the helper and the
-/// hotkey finds the card elsewhere), a window only counts as the card if it
-/// mentions Firefox and one of these words.
-let anchorWords = ["autofill", "password", "heslo", "hesla", "hesel", "vyplň",
-                   "verification", "ověř", "kód", "code"]
 /// The card is a small dialog. Windows with more texts (chat, mail, web page)
 /// are never treated as the card, even if they contain the same words.
 let maxCardTexts = 60
 let maxNodesPerWindow = 3000
 let maxDepth = 25
 
-let firefoxBundles: Set<String> = ["org.mozilla.firefox",
-                                   "org.mozilla.firefoxdeveloperedition",
-                                   "org.mozilla.nightly"]
-
 /// Pause between digits; the six-box form moves focus in JavaScript.
 let keyDelay = 0.03
+/// Pause before the first key: a popup opened from the toolbar button gives its
+/// first box focus a moment after the card appears, and a key sent earlier is
+/// lost. Short enough not to notice.
+let firstKeyDelay = 0.15
+/// If the card still shows the same code this long after typing, and the same
+/// popup is still in front unchanged, a digit got lost (the toolbar popup can
+/// take the first key before its first box has focus): clear the boxes and
+/// type once more. The normal path never waits for this.
+let retryCheckDelay = 1.0
+/// Deletes sent before typing again: enough to clear six boxes even where a
+/// delete in an empty box only moves back.
+let clearDeletes = 12
 /// Every event from the card process triggers an attempt after 50 ms (bursts
 /// of events are coalesced). After the first event, fallback attempts run at
 /// these times, in case the card is still rendering or the popup gets focus
 /// a moment later and no further event arrives.
 let quickAttemptDelay = 0.05
 let autoAttemptDelays: [Double] = [0.15, 0.3, 0.5, 0.8, 1.2, 1.8, 2.6, 3.5, 5.0]
-/// Auto-fill types only when Firefox's frontmost window is small (the
+/// Auto-fill types only when the browser's frontmost window is small (the
 /// extension popup), never into the main browser window.
 let popupMaxSize = CGSize(width: 800, height: 900)
 
 enum DefaultsKey {
-    static let cardOwner = "cardOwner"
     static let autoFillDisabled = "autoFillDisabled"
     static let didFirstRun = "didFirstRun"
     /// Code signature (designated requirement) that last held the permission.

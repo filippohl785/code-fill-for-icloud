@@ -1,7 +1,14 @@
 ## What's new
 
-- The cloud icon in the menu bar gets a **check mark** once the code is accepted: iCloud Passwords
-  is unlocked in Firefox until you quit Firefox. The menu says *Unlocked in this Firefox session*.
+- **Google Chrome** is supported, next to Firefox. Microsoft Edge, Brave, Vivaldi and Arc use the
+  same Apple extension and should work too (not tested yet — please report how it goes).
+- **Stricter origin checks.** The code is read only from Apple's genuine Passwords helper running
+  from the system volume, and typed only into the browser that started it, after checking that
+  browser is signed by its vendor. `CodeFill --helpers` shows the checks on your Mac.
+- The check mark in the menu bar now says which browser is unlocked.
+- **Fixed:** when you opened iCloud Passwords from the toolbar button, the first digit could get
+  lost. Code Fill now pauses for a moment before the first digit, and if the card still asks for
+  the code, it clears the boxes and types it once more.
 
 ## Install
 
@@ -32,5 +39,7 @@ otevři ze složky Aplikace. Když ho macOS zablokuje, klikni na „Hotovo“, p
 Soukromí a zabezpečení klikni na „Přesto otevřít“. Nakonec v okně Code Fill povol Zpřístupnění.
 Nové verze aplikace nabídne sama a nainstaluje jedním klikem, oprávnění zůstane zachované.
 
-**Novinka:** po přijetí kódu dostane ikona mraku v menu baru fajfku. Hesla na iCloudu jsou ve
-Firefoxu odemčená, dokud ho neukončíš.
+**Novinky:** kromě Firefoxu funguje i **Google Chrome** (Edge, Brave, Vivaldi a Arc by měly taky).
+Kód se čte jen z pravého pomocníka Hesel od Applu a píše se jen do prohlížeče, který ho spustil,
+po ověření podpisu jeho výrobce. Opraveno: při otevření Hesel z ikony na liště se už neztrácí
+první číslice.

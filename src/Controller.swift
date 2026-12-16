@@ -4,9 +4,9 @@
 //   • ⌃⌥⌘C (Carbon hotkey, needs no permission)
 //   • AXObserver events from the card process (new window/element/value)
 //   • KVO on NSWorkspace.runningApplications (card process started/stopped;
-//     Firefox spawns it itself, so didLaunchApplication is never posted)
-//   • kqueue process-exit source for the watched process
-//   • Firefox activation, Accessibility permission changes
+//     each browser spawns its own, so didLaunchApplication is never posted)
+//   • kqueue process-exit source for each watched process
+//   • browser activation, Accessibility permission changes
 
 import AppKit
 import ApplicationServices
@@ -19,27 +19,40 @@ final class Controller: NSObject, NSApplicationDelegate {
     /// Called whenever something the UI shows has changed.
     var onChange: (() -> Void)?
 
-    private(set) var observedPid: pid_t = 0
     private(set) var lastResult: String?
 
+    /// One verified Passwords helper, watched for its card.
+    private struct Watch {
+        let observer: AXObserver
+        let exit: DispatchSourceProcess
+        let retry: DispatchWorkItem?
+        let browserPid: pid_t
+        let browserName: String
+    }
+    private var watches: [pid_t: Watch] = [:]
+    /// Processes that claimed to be the helper but failed a check (logged once).
+    private var rejected: Set<pid_t> = []
+    /// The last code typed for each helper (not typed twice).
+    private var typedCodes: [pid_t: String] = [:]
+    var isWatching: Bool { !watches.isEmpty }
+
     private var hotKeyRef: EventHotKeyRef?
-    private var observer: AXObserver?
     private var flagsMonitor: Any?
     private var flagsTimeout: DispatchWorkItem?
     private var autoWork: [DispatchWorkItem] = []
     private var typing = false
-    private var lastCode: String?
     private var burstStart: Date?
     private var quickAttempt: DispatchWorkItem?
     private var lastSkipReason = ""
-    /// Firefox process in which a typed code was accepted (Apple's card closed
-    /// right after). Cleared when that Firefox quits or asks for a code again.
-    private var unlockedFirefoxPid: pid_t = 0
+    /// Browsers (pid → name) in which a typed code was accepted (Apple's card
+    /// closed right after). Cleared when that browser quits or asks again.
+    private var unlocked: [pid_t: String] = [:]
     private var unlockChecks: [DispatchWorkItem] = []
-    var isUnlocked: Bool { unlockedFirefoxPid != 0 && isAlive(unlockedFirefoxPid) }
+    private var retryCheck: DispatchWorkItem?
+    /// Names of the running browsers that are unlocked, e.g. ["Firefox"].
+    var unlockedBrowsers: [String] { unlocked.filter { isAlive($0.key) }.map(\.value).sorted() }
+    var isUnlocked: Bool { !unlockedBrowsers.isEmpty }
     private var runningAppsObservation: NSKeyValueObservation?
-    private var exitSource: DispatchSourceProcess?
-    private var attachRetry: DispatchWorkItem?
     private var statusMenu: StatusMenu?
 
     var isTrusted: Bool { AXIsProcessTrusted() }
@@ -52,14 +65,6 @@ final class Controller: NSObject, NSApplicationDelegate {
             log("auto-fill \(newValue ? "enabled" : "paused")")
             onChange?()
         }
-    }
-
-    /// Identities known to show the card: the built-in one plus any learned
-    /// through the hotkey (in case Apple ever renames the helper).
-    private var cardOwners: Set<String> {
-        var s: Set<String> = [knownCardOwner]
-        if let learned = UserDefaults.standard.string(forKey: DefaultsKey.cardOwner) { s.insert(learned) }
-        return s
     }
 
     // MARK: - Lifecycle
@@ -90,7 +95,7 @@ final class Controller: NSObject, NSApplicationDelegate {
 
         if isTrusted {
             rememberTrustedSignature()
-            attachToKnownOwner()
+            attachToHelpers()
         } else {
             log("waiting for the Accessibility permission")
             removeStaleAccessibilityEntry(hadPreviousRun: hadPreviousRun)
@@ -154,10 +159,10 @@ final class Controller: NSObject, NSApplicationDelegate {
         // The change reaches AXIsProcessTrusted with a short delay.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return }
-            if self.isTrusted, self.observer == nil {
+            if self.isTrusted, self.watches.isEmpty {
                 log("Accessibility permission granted")
                 self.rememberTrustedSignature()
-                self.attachToKnownOwner()
+                self.attachToHelpers()
             }
             self.onChange?()
         }
@@ -222,80 +227,68 @@ final class Controller: NSObject, NSApplicationDelegate {
             Onboarding.shared.show()
             return
         }
-        guard frontFirefox() != nil else {
-            log("hotkey: Firefox is not in front — not typing")
-            setResult(L("Firefox was not in front", "Firefox nebyl vepředu"))
+        guard let browser = frontBrowser() else {
+            log("hotkey: no supported browser in front — not typing")
+            setResult(L("No supported browser in front", "Vepředu není podporovaný prohlížeč"))
             NSSound.beep()
             return
         }
-        var pids = onScreenPids()
-        if observedPid != 0, let i = pids.firstIndex(of: observedPid) { pids.insert(pids.remove(at: i), at: 0) }
-        guard let card = findCard(in: pids) else {
+        let helpers = verifiedHelpers().filter { $0.browser.processIdentifier == browser.processIdentifier }
+        guard let card = findCard(in: helpers.map(\.pid)), let helper = helpers.first(where: { $0.pid == card.pid }) else {
             log("hotkey: card with code not found")
             setResult(L("Card with code not found", "Kartička s kódem nenalezena"))
             NSSound.beep()
             return
         }
-        learnOwner(pid: card.pid)
-        type(card.code, source: "hotkey")
+        if watches[helper.pid] == nil { attach(helper) }
+        type(card.code, helper: helper, source: "hotkey")
     }
 
-    // MARK: - Watching the card process
+    // MARK: - Watching the Passwords helpers (one per browser)
 
-    /// Remembers which process shows the card and starts watching its windows.
-    private func learnOwner(pid: pid_t) {
-        guard let app = NSRunningApplication(processIdentifier: pid), let id = identity(of: app) else {
-            log("card process (pid \(pid)) has no identity — auto-fill unavailable, hotkey works")
-            return
+    /// Starts watching every verified helper not watched yet, and logs once
+    /// why a process that claims to be the helper is not trusted.
+    private func attachToHelpers() {
+        pruneVerdicts()
+        for pid in helperCandidates() where watches[pid] == nil {
+            let result = checkHelper(pid)
+            if let helper = result.helper {
+                attach(helper)
+            } else if !rejected.contains(pid) {
+                rejected.insert(pid)
+                log("not watching pid \(pid): \(result.verdict.reason)")
+            }
         }
-        if !cardOwners.contains(id) {
-            UserDefaults.standard.set(id, forKey: DefaultsKey.cardOwner)
-            log("learned: the card is shown by \(sanitizeForLog(app.localizedName ?? "?")) [\(sanitizeForLog(id))]")
-        }
-        if observedPid != pid { attach(to: pid) }
     }
 
-    private func attachToKnownOwner() {
-        let owners = cardOwners
-        let app = NSWorkspace.shared.runningApplications.first {
-            guard let id = identity(of: $0) else { return false }
-            return owners.contains(id) && !$0.isTerminated && isAlive($0.processIdentifier)
-        }
-        if let app, app.processIdentifier != observedPid { attach(to: app.processIdentifier) }
-    }
-
-    /// The list of running apps changed: attach to a new card process or
-    /// detach from one that ended.
+    /// The list of running apps changed: drop helpers that ended, watch new ones.
     fileprivate func runningAppsChanged() {
         guard isTrusted else { return }
-        if observedPid != 0, !isAlive(observedPid) {
-            log("card process ended (pid \(observedPid))")
-            detach()
+        for pid in watches.keys where !isAlive(pid) {
+            log("card process ended (pid \(pid))")
+            detach(pid)
         }
-        attachToKnownOwner()
+        rejected = rejected.filter(isAlive)
+        attachToHelpers()
     }
 
     @objc private func appActivated(_ note: Notification) {
         guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              let b = app.bundleIdentifier, firefoxBundles.contains(b) else { return }
+              browserFamily(bundleID: app.bundleIdentifier) != nil else { return }
         runningAppsChanged()
         // The popup may only now have focus — try right away.
-        if observedPid != 0 { scheduleAutoAttempts() }
+        if watches.values.contains(where: { $0.browserPid == app.processIdentifier }) { scheduleAutoAttempts() }
     }
 
     @objc private func appTerminated(_ note: Notification) {
         guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              app.processIdentifier == unlockedFirefoxPid else { return }
-        setUnlocked(nil)
+              unlocked[app.processIdentifier] != nil else { return }
+        setUnlocked(app.processIdentifier, nil)
     }
 
-    private func attach(to pid: pid_t, attempt: Int = 0) {
-        detach()
-        // Never watch a process that only pretends to be the Passwords helper.
-        guard isAppleSigned(pid) else {
-            log("not watching pid \(pid): not signed by Apple")
-            return
-        }
+    private func attach(_ helper: PasswordsHelper, attempt: Int = 0) {
+        let pid = helper.pid
+        detach(pid, quietly: true)
         var obs: AXObserver?
         let err = AXObserverCreate(pid, { _, _, _, _ in
             Controller.shared.scheduleAutoAttempts()
@@ -315,48 +308,44 @@ final class Controller: NSObject, NSApplicationDelegate {
             if AXObserverAddNotification(obs, appEl, n as CFString, nil) == .success { registered += 1 }
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
-        if observedPid != pid { lastCode = nil } // new process = new card
-        observer = obs
-        observedPid = pid
 
         // A freshly started process may not answer yet — retry a few times
         // with growing pauses, then give up (the hotkey still works).
+        var retry: DispatchWorkItem?
         if registered == 0 && attempt < 5 {
-            let retry = DispatchWorkItem { [weak self] in
-                guard let self, self.observedPid == pid, isAlive(pid) else { return }
-                self.attach(to: pid, attempt: attempt + 1)
+            let item = DispatchWorkItem { [weak self] in
+                guard let self, self.watches[pid] != nil, isAlive(pid) else { return }
+                self.attach(helper, attempt: attempt + 1)
             }
-            attachRetry = retry
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 * pow(2, Double(attempt)), execute: retry)
+            retry = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 * pow(2, Double(attempt)), execute: item)
         }
 
         // The kernel (kqueue) reports the process exit reliably.
         let src = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
         src.setEventHandler { [weak self] in
-            guard let self, self.observedPid == pid else { return }
+            guard let self, self.watches[pid] != nil else { return }
             log("card process ended (pid \(pid))")
-            self.detach()
+            self.detach(pid)
         }
         src.resume()
-        exitSource = src
 
-        log("watching card process (pid \(pid), events \(registered)/\(notifications.count)\(attempt > 0 ? ", attempt \(attempt + 1)" : ""))")
+        watches[pid] = Watch(observer: obs, exit: src, retry: retry,
+                             browserPid: helper.browser.processIdentifier, browserName: helper.browserName)
+        log("watching card process for \(helper.browserName) (pid \(pid), events \(registered)/\(notifications.count)\(attempt > 0 ? ", attempt \(attempt + 1)" : ""))")
         onChange?()
         // The window may have appeared before we attached.
         scheduleAutoAttempts()
     }
 
-    private func detach() {
-        if let obs = observer {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
-        }
-        let wasWatching = observedPid != 0
-        observer = nil
-        observedPid = 0
-        exitSource?.cancel(); exitSource = nil
-        attachRetry?.cancel(); attachRetry = nil
-        endBurst()
-        if wasWatching { onChange?() }
+    private func detach(_ pid: pid_t, quietly: Bool = false) {
+        guard let w = watches.removeValue(forKey: pid) else { return }
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(w.observer), .defaultMode)
+        w.exit.cancel()
+        w.retry?.cancel()
+        typedCodes[pid] = nil
+        if watches.isEmpty { endBurst() }
+        if !quietly { onChange?() }
     }
 
     // MARK: - Auto-fill
@@ -373,10 +362,9 @@ final class Controller: NSObject, NSApplicationDelegate {
             }
             let end = DispatchWorkItem { [weak self] in
                 guard let self else { return }
-                // Log a reason only if the card with a code really is on screen.
-                if !self.lastSkipReason.isEmpty, self.observedPid != 0,
-                   let card = findCard(in: [self.observedPid]),
-                   card.code != self.lastCode {
+                // Log a reason only if a card with a new code really is on screen.
+                if !self.lastSkipReason.isEmpty, let card = findCard(in: Array(self.watches.keys)),
+                   card.code != self.typedCodes[card.pid] {
                     log("auto: card visible but not filled — \(self.lastSkipReason)")
                 }
                 self.endBurst()
@@ -404,17 +392,27 @@ final class Controller: NSObject, NSApplicationDelegate {
     }
 
     private func autoAttempt() {
-        guard autoFillEnabled, burstStart != nil, !typing, observedPid != 0, isTrusted else { return }
+        guard autoFillEnabled, burstStart != nil, !typing, !watches.isEmpty, isTrusted else { return }
         // Cheap checks (no Accessibility calls) first, walking the card after.
-        guard let firefox = frontFirefox() else { lastSkipReason = "Firefox not in front"; return }
-        let popup = firefoxPopupInFront(firefox)
-        guard popup.ok else { lastSkipReason = "Firefox front window \(popup.size) is not the popup"; return }
-        guard let card = findCard(in: [observedPid]) else { lastSkipReason = ""; return }
+        guard let browser = frontBrowser() else { lastSkipReason = "no supported browser in front"; return }
+        let popup = popupInFront(browser)
+        guard popup.ok else { lastSkipReason = "browser front window \(popup.size) is not the popup"; return }
+        // Only the helper this browser started may supply its code.
+        let pids = watches.filter { $0.value.browserPid == browser.processIdentifier }.map(\.key)
+        guard !pids.isEmpty else { lastSkipReason = "no Passwords helper for the browser in front"; return }
+        guard let card = findCard(in: pids) else { lastSkipReason = ""; return }
         let elapsed = Date().timeIntervalSince(burstStart ?? Date())
         endBurst()
-        if card.code == lastCode { return } // already typed this one
-        log(String(format: "auto: card found %.2f s after the event (popup %@)", elapsed, popup.size))
-        type(card.code, source: "auto")
+        if card.code == typedCodes[card.pid] { return } // already typed this one
+        // Re-check the helper right before trusting its code.
+        guard let helper = checkHelper(card.pid).helper,
+              helper.browser.processIdentifier == browser.processIdentifier else {
+            log("auto: the helper no longer passes the checks — not typing")
+            detach(card.pid)
+            return
+        }
+        log(String(format: "auto: card found %.2f s after the event (%@, popup %@)", elapsed, helper.browserName, popup.size))
+        type(card.code, helper: helper, source: "auto")
     }
 
     // MARK: - Result shown in the menu
@@ -427,24 +425,26 @@ final class Controller: NSObject, NSApplicationDelegate {
 
     // MARK: - Unlocked state
 
-    private func setUnlocked(_ firefoxPid: pid_t?) {
-        let pid = firefoxPid ?? 0
-        guard pid != unlockedFirefoxPid else { return }
-        unlockedFirefoxPid = pid
-        log(pid != 0 ? "unlocked: the card closed after the code was typed" : "Firefox no longer unlocked")
+    /// Marks a browser unlocked (with its name) or locked (nil).
+    private func setUnlocked(_ browserPid: pid_t, _ name: String?) {
+        guard unlocked[browserPid] != name else { return }
+        unlocked[browserPid] = name
+        log(name != nil ? "unlocked: \(name!) — the card closed after the code was typed"
+                        : "a browser is no longer unlocked (pid \(browserPid))")
         onChange?()
     }
 
     /// After typing, Apple's card closes once the extension accepted the code.
     /// Look for that a few times; if the card stays, the code was not taken.
-    private func watchForUnlock(firefoxPid: pid_t, cardPid: pid_t) {
+    private func watchForUnlock(_ helper: PasswordsHelper) {
+        let browserPid = helper.browser.processIdentifier
         unlockChecks.forEach { $0.cancel() }
         unlockChecks = [0.6, 1.2, 2.5, 5.0].map { delay in
             let item = DispatchWorkItem { [weak self] in
-                guard let self, isAlive(firefoxPid) else { return }
-                if !isAlive(cardPid) || findCard(in: [cardPid]) == nil {
+                guard let self, isAlive(browserPid) else { return }
+                if !isAlive(helper.pid) || findCard(in: [helper.pid]) == nil {
                     self.unlockChecks.forEach { $0.cancel() }
-                    self.setUnlocked(firefoxPid)
+                    self.setUnlocked(browserPid, helper.browserName)
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
@@ -454,32 +454,56 @@ final class Controller: NSObject, NSApplicationDelegate {
 
     // MARK: - Typing
 
-    private func type(_ code: String, source: String) {
+    /// Types the helper's code into the browser that started that helper, and
+    /// stops as soon as any other app comes to the front. With `again`, first
+    /// clears the boxes (see `retryCheckDelay`).
+    private func type(_ code: String, helper: PasswordsHelper, source: String, again: Bool = false) {
         typing = true
-        // A code is being asked for, so this Firefox is locked (again).
-        setUnlocked(nil)
-        let firefoxPid = frontFirefox()?.processIdentifier ?? 0
-        let cardPid = observedPid
-        let digits = Array(code)
+        retryCheck?.cancel(); retryCheck = nil
+        let browserPid = helper.browser.processIdentifier
+        // A code is being asked for, so this browser is locked (again).
+        setUnlocked(browserPid, nil)
+        let keys = (again ? Array(repeating: deleteKey, count: clearDeletes) : []) + code.map { keypad[$0]! }
         func step(_ i: Int) {
-            if i == digits.count {
+            if i == keys.count {
                 typing = false
-                lastCode = code
-                log("\(source): code typed")
-                if firefoxPid != 0, cardPid != 0 { watchForUnlock(firefoxPid: firefoxPid, cardPid: cardPid) }
+                typedCodes[helper.pid] = code
+                log("\(source): code typed into \(helper.browserName)\(again ? " (again, after clearing)" : "")")
+                watchForUnlock(helper)
+                if !again { scheduleRetryCheck(code, helper: helper, source: source) }
                 setResult(L("Code filled in", "Kód vyplněn"))
                 return
             }
-            guard frontFirefox() != nil else {
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == browserPid else {
                 typing = false
-                log("\(source): Firefox left the front — stopped")
-                setResult(L("Stopped: Firefox left the front", "Přerušeno: Firefox přestal být vepředu"))
+                log("\(source): \(helper.browserName) left the front — stopped")
+                setResult(L("Stopped: the browser left the front", "Přerušeno: prohlížeč přestal být vepředu"))
                 NSSound.beep()
                 return
             }
-            postKey(keypad[digits[i]]!)
+            postKey(keys[i])
             DispatchQueue.main.asyncAfter(deadline: .now() + keyDelay) { step(i + 1) }
         }
-        step(0)
+        DispatchQueue.main.asyncAfter(deadline: .now() + firstKeyDelay) { step(0) }
+    }
+
+    /// Checks once, a moment after typing, whether the code was taken. Types
+    /// again only if nothing changed: same browser and same popup window (same
+    /// ID and frame) in front, and the card still shows this code. A taken code
+    /// changes the popup, so a slow-closing card is not mistaken for a miss.
+    private func scheduleRetryCheck(_ code: String, helper: PasswordsHelper, source: String) {
+        let browserPid = helper.browser.processIdentifier
+        guard let popup = frontWindow(of: browserPid) else { return }
+        let item = DispatchWorkItem { [weak self] in
+            guard let self, !self.typing, self.unlocked[browserPid] == nil,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == browserPid,
+                  frontWindow(of: browserPid) == popup,
+                  findCard(in: [helper.pid])?.code == code,
+                  checkHelper(helper.pid).helper?.browser.processIdentifier == browserPid else { return }
+            log("\(source): the card still asks for the code — clearing the boxes and typing it again")
+            self.type(code, helper: helper, source: source, again: true)
+        }
+        retryCheck = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + retryCheckDelay, execute: item)
     }
 }

@@ -64,14 +64,11 @@ func findCode(in strings: [String]) -> String? {
     return nil
 }
 
-/// Does this window look like the card? In the known card process it is
-/// enough that the window is small and mentions Firefox (works in any UI
-/// language); elsewhere it must also contain one of `anchorWords`.
-func looksLikeCard(_ strings: [String], knownOwner: Bool) -> Bool {
-    guard strings.count <= maxCardTexts else { return false }
-    let all = strings.joined(separator: " ").lowercased()
-    guard all.contains("firefox") else { return false }
-    return knownOwner || anchorWords.contains { all.contains($0) }
+/// Does this window look like the card? Only windows of a verified Passwords
+/// helper are read at all (see Browsers.swift), so it is enough that the window
+/// is small: any UI language, any browser name.
+func looksLikeCard(_ strings: [String]) -> Bool {
+    strings.count <= maxCardTexts
 }
 
 struct Card {
@@ -79,42 +76,15 @@ struct Card {
     let pid: pid_t
 }
 
-/// Identity used to remember a process: bundle ID, else executable path.
-func identity(of app: NSRunningApplication) -> String? {
-    app.bundleIdentifier ?? app.executableURL?.path
-}
-
-func runningApp(withIdentity id: String) -> NSRunningApplication? {
-    NSWorkspace.shared.runningApplications.first { identity(of: $0) == id }
-}
-
-/// Processes that own an on-screen window; background agents first.
-/// Window owners are readable without the Screen Recording permission.
-func onScreenPids() -> [pid_t] {
-    let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-                                          kCGNullWindowID) as? [[String: Any]] ?? []
-    var pids: [pid_t] = []
-    for w in info {
-        if let pid = w[kCGWindowOwnerPID as String] as? pid_t, !pids.contains(pid) { pids.append(pid) }
-    }
-    func regular(_ p: pid_t) -> Bool { NSRunningApplication(processIdentifier: p)?.activationPolicy == .regular }
-    return pids.sorted { !regular($0) && regular($1) }
-}
-
-/// Searches the given processes for the card. Only processes signed by Apple
-/// are read at all; every other app's windows are skipped without looking.
-/// Lenient matching (any UI language) applies only to the built-in Passwords
-/// helper. With `dump`, prints the texts of those windows, codes redacted.
+/// Searches the windows of the given Passwords helpers for the card. Callers
+/// pass only helpers that passed `checkHelper`; browsers themselves are never
+/// queried (that would also switch on their accessibility engine). With
+/// `dump`, prints the texts of those windows, codes redacted.
 func findCard(in pids: [pid_t], dump: Bool = false) -> Card? {
     for pid in pids {
         if pid == getpid() { continue }
         let app = NSRunningApplication(processIdentifier: pid)
         let bundle = app?.bundleIdentifier ?? ""
-        // The popup lives in Firefox, the code does not. Not querying Firefox
-        // also keeps its accessibility engine (and its overhead) switched off.
-        if firefoxBundles.contains(bundle) { continue }
-        guard isAppleSigned(pid) else { continue }
-        let known = app.flatMap(identity) == knownCardOwner
 
         let el = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(el, 0.3) // a hung app must not stall us
@@ -131,7 +101,7 @@ func findCard(in pids: [pid_t], dump: Bool = false) -> Card? {
                 }
                 continue
             }
-            if looksLikeCard(strings, knownOwner: known), let code = findCode(in: strings) {
+            if looksLikeCard(strings), let code = findCode(in: strings) {
                 return Card(code: code, pid: pid)
             }
         }

@@ -1,25 +1,9 @@
-// Security checks. Code Fill holds the Accessibility permission, so it only
-// ever reads windows of processes that are signed by Apple itself.
+// Security helpers. Which processes Code Fill reads, and where it types, is
+// decided in Browsers.swift: only Apple's genuine Passwords helper, started by
+// a supported browser signed by its vendor.
 
 import Foundation
 import Security
-
-private let appleRequirement: SecRequirement? = {
-    var req: SecRequirement?
-    // "anchor apple" = Apple's own code (OS components), not third-party
-    // Developer ID apps ("anchor apple generic").
-    return SecRequirementCreateWithString("anchor apple" as CFString, [], &req) == errSecSuccess ? req : nil
-}()
-
-/// Is the running process `pid` validly signed by Apple? A process that
-/// merely copies the Passwords helper's bundle ID or name fails this check.
-func isAppleSigned(_ pid: pid_t) -> Bool {
-    guard let req = appleRequirement else { return false }
-    var code: SecCode?
-    let attrs = [kSecGuestAttributePid: NSNumber(value: pid)] as CFDictionary
-    guard SecCodeCopyGuestWithAttributes(nil, attrs, [], &code) == errSecSuccess, let code else { return false }
-    return SecCodeCheckValidity(code, [], req) == errSecSuccess
-}
 
 /// Replaces anything that looks like a verification code with XXXXXX, so
 /// diagnostic output can be shared safely.
